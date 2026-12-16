@@ -287,6 +287,11 @@
           "other": "Modo de eficiência desativado para {count} processos."
         }
       }
+    },
+    "cpuSet": {
+      "failed": "Não foi possível alterar os conjuntos de CPU dos processos selecionados. {error}",
+      "done": "Conjuntos de CPU definidos como “{target}” para {count} processos.",
+      "reset": "Conjuntos de CPU redefinidos para o padrão em {count} processos."
     }
   },
   "window": {
@@ -297,6 +302,19 @@
       "windowRejected": "A janela recusou a operação.",
       "notFound": "A janela foi fechada ou o processo foi encerrado.",
       "refused": "O Argus não permite controlar esta janela."
+    }
+  },
+  "cpuSet": {
+    "failed": "Não foi possível alterar os conjuntos de CPU de {name}. {error}",
+    "partial": "Conjuntos de CPU alterados para {count} processos; {failed} falharam: {error}",
+    "done": "Conjuntos de CPU de {name} definidos como “{target}”.",
+    "reset": "Conjuntos de CPU de {name} redefinidos para o padrão.",
+    "error": {
+      "accessDenied": "Acesso negado. Ative o serviço privilegiado nas Configurações ou execute o Argus como administrador; processos protegidos ainda podem ficar inacessíveis.",
+      "accessDeniedPrivileged": "O Windows negou a alteração, mesmo com privilégios de administrador. Este processo pode estar protegido pelo Windows ou por um software de segurança.",
+      "refused": "O Argus não permite esta alteração para este processo.",
+      "serviceOutdated": "Acesso negado. A versão do serviço privilegiado é incompatível; atualize o serviço e tente novamente.",
+      "notFound": "{name} já foi encerrado."
     }
   }
 }

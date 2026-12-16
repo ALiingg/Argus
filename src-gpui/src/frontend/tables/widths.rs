@@ -170,6 +170,8 @@ enum NameShape {
         suspended: bool,
         /// A leak alert's tag (`LeakAnnotations::row_kind`).
         leak: Option<crate::frontend::leaks::LeakKind>,
+        /// Assigned CPU Set / CCD badge.
+        cpu_set: Option<super::cells::CpuSetRowMark>,
     },
 }
 
@@ -207,6 +209,7 @@ impl<'a> Name<'a> {
                 efficiency: has_efficiency,
                 suspended: count > 0 && all_suspended,
                 leak: leaks.row_kind(row),
+                cpu_set: super::cells::CpuSetRowMark::of_row(row),
             }
         };
         Self {
@@ -668,7 +671,7 @@ impl AutoWidths {
         const FOLD: f32 = 18.;
         let edges = CELL_PADDING * 2. + 6.;
         let inset = |nested: bool| if nested { USER_INSET } else { 0. };
-        let (nested, depth, members, efficiency, suspended, leak) = match name.shape {
+        let (nested, depth, members, efficiency, suspended, leak, cpu_set) = match name.shape {
             NameShape::User => {
                 return edges
                     + FOLD
@@ -695,7 +698,8 @@ impl AutoWidths {
                 efficiency,
                 suspended,
                 leak,
-            } => (nested, depth, members, efficiency, suspended, leak),
+                cpu_set,
+            } => (nested, depth, members, efficiency, suspended, leak, cpu_set),
         };
         // The fold button overlaps the icon's gap by 4 px; a row that cannot
         // fold keeps 14 px in its place.
@@ -723,6 +727,9 @@ impl AutoWidths {
         if suspended {
             width +=
                 GAP + self.measure(&label("processes.suspended"), Role::Badge, system, cx) + 14.;
+        }
+        if let Some(cpu_set) = cpu_set {
+            width += GAP + self.measure(&cpu_set.tag_text(), Role::Badge, system, cx) + 14.;
         }
         if let Some(kind) = leak {
             width +=

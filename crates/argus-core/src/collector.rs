@@ -387,6 +387,11 @@ where
         let mut processes = sample_phase("processes", || {
             self.processes.sample(logical_cpus, precise_idle)
         });
+        for row in &mut processes {
+            if !row.cpu_sets.is_empty() {
+                row.cpu_set_badge = hardware.cpu.match_badge(&row.cpu_sets);
+            }
+        }
         if let Some((usage, available)) = gpu_usage {
             self.attach_gpu_usage(usage, available, &mut processes, &mut hardware);
         }

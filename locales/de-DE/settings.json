@@ -493,6 +493,24 @@
       },
       "separator": ". ",
       "sentence": "{parts}."
+    },
+    "cpuSet": {
+      "label": "CPU-Sets für {name}",
+      "keep": "CPU-Sets beibehalten",
+      "option": "CPU-Sets: {target}"
+    },
+    "scheduling": {
+      "title": "Intelligente CPU-Planung",
+      "desc": "Lagert Hintergrundprozesse mit hoher CPU-Last automatisch auf den zweiten CCD oder Effizienz-Kerne aus und stellt sie nach Spielende wieder her.",
+      "statusActive": "Spiel-Planung aktiv ({games}); {count} Hintergrundprozesse ausgelagert.",
+      "statusStandby": "Wartet auf ein Spiel mit CPU-Set-Regel; Auslagerung im Standby.",
+      "statusAlways": "Hintergrund-Auslagerung aktiv; {count} Prozesse ausgelagert.",
+      "onlyWhenGame": "Nur auslagern, während eine Spielregel aktiv ist",
+      "threshold": "CPU-Last-Schwellenwert",
+      "thresholdOption": "CPU ≥ {percent}%",
+      "target": "Auslagerungsziel",
+      "targetAuto": "Auto (Zweiter CCD / E-Kerne)",
+      "restore": "Standard-CPU-Sets nach Spielende wiederherstellen"
     }
   },
   "update": {

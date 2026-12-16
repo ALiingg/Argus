@@ -472,6 +472,24 @@
       "failed": "프로세스 {count}개에 적용 실패(특권 서비스 상태를 확인한 후 규칙을 다시 저장하세요)",
       "separator": ", ",
       "sentence": "{parts}."
+    },
+    "cpuSet": {
+      "label": "{name}의 CPU 세트",
+      "keep": "CPU 세트 유지",
+      "option": "CPU 세트: {target}"
+    },
+    "scheduling": {
+      "title": "스마트 CPU 스케줄링",
+      "desc": "CPU 사용량이 높은 백그라운드 프로세스를 보조 CCD 또는 E-Core로 자동 분산하고 게임 종료 시 기본값으로 복원합니다.",
+      "statusActive": "게임 스케줄링 활성({games}), 높은 CPU 백그라운드 프로세스 {count}개 분산됨.",
+      "statusStandby": "CPU 세트 규칙이 지정된 게임 시작 대기 중; 현재 백그라운드 분산 대기.",
+      "statusAlways": "백그라운드 자동 분산 활성; 높은 CPU 프로세스 {count}개 분산됨.",
+      "onlyWhenGame": "게임 규칙 실행 중에만 분산 사용",
+      "threshold": "높은 CPU 분산 임계값",
+      "thresholdOption": "CPU ≥ {percent}%",
+      "target": "분산 대상",
+      "targetAuto": "자동(보조 CCD / E-Core)",
+      "restore": "게임 종료 후 기본 CPU 세트 복원"
     }
   },
   "update": {

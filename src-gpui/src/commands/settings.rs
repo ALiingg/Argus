@@ -284,8 +284,22 @@ pub fn set_rules(app: &Host, rules: Vec<ProcessRule>) -> Result<SettingsView, St
     Ok(settings_view(app))
 }
 
+pub fn set_cpu_scheduling(
+    app: &Host,
+    policy: argus_core::rules::CpuSchedulingPolicy,
+) -> Result<SettingsView, String> {
+    app_commands::set_cpu_scheduling(app.settings(), &app.app().sampler, policy, |policy| {
+        app.app().rules.set_policy(policy);
+    })?;
+    Ok(settings_view(app))
+}
+
 pub fn rule_stats(state: &AppState) -> HashMap<String, RuleStats> {
     state.rules.stats()
+}
+
+pub fn scheduling_status(state: &AppState) -> argus_core::rules::SchedulingStatus {
+    state.rules.status()
 }
 
 /// The explicit switch action may request UAC; startup never does. Persist

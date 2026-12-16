@@ -10,6 +10,118 @@ struct SavedNameLayouts {
     detail_layout: cell_text::CachedTextLayout,
 }
 
+/// Summary of CPU Set badges across a process row or folded process group.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) struct CpuSetRowMark {
+    pub badge: argus_core::hardware::CpuSetBadge,
+    pub mixed: bool,
+    pub assigned: usize,
+    pub total: usize,
+}
+
+impl CpuSetRowMark {
+    pub(super) fn of_row(row: &Row) -> Option<Self> {
+        let mut first: Option<argus_core::hardware::CpuSetBadge> = None;
+        let mut mixed = false;
+        let mut assigned = 0usize;
+        let mut total = 0usize;
+        for member in row.members() {
+            total += 1;
+            if let Some(badge) = member.cpu_set_badge {
+                assigned += 1;
+                match first {
+                    None => first = Some(badge),
+                    Some(prev) if prev != badge => mixed = true,
+                    _ => {}
+                }
+            }
+        }
+        first.map(|badge| Self {
+            badge,
+            mixed,
+            assigned,
+            total,
+        })
+    }
+
+    pub(super) fn tag_text(self) -> String {
+        if self.mixed {
+            return tr!("processes.cpuSet.badge.mixedShort", count = self.assigned);
+        }
+        let base = match self.badge {
+            argus_core::hardware::CpuSetBadge::X3dCcd { index, no_smt: false }
+            | argus_core::hardware::CpuSetBadge::Ccd { index, no_smt: false } => {
+                tr!("processes.cpuSet.badge.ccd", index = index)
+            }
+            argus_core::hardware::CpuSetBadge::X3dCcd { index, no_smt: true }
+            | argus_core::hardware::CpuSetBadge::Ccd { index, no_smt: true } => {
+                tr!("processes.cpuSet.badge.ccdNoSmt", index = index)
+            }
+            argus_core::hardware::CpuSetBadge::PerformanceCores => {
+                label("processes.cpuSet.badge.pCore")
+            }
+            argus_core::hardware::CpuSetBadge::EfficiencyCores => {
+                label("processes.cpuSet.badge.eCore")
+            }
+            argus_core::hardware::CpuSetBadge::NoSmt => label("processes.cpuSet.badge.noSmt"),
+            argus_core::hardware::CpuSetBadge::Custom { count } => {
+                tr!("processes.cpuSet.badge.custom", count = count)
+            }
+        };
+        if self.total > 1 && self.assigned < self.total {
+            format!("{base} · {}", self.assigned)
+        } else {
+            base
+        }
+    }
+
+    fn hint_text(self) -> String {
+        if self.mixed {
+            return tr!(
+                "processes.cpuSet.badge.mixedHint",
+                count = self.assigned,
+                total = self.total
+            );
+        }
+        let target = match self.badge {
+            argus_core::hardware::CpuSetBadge::X3dCcd { no_smt: false, .. } => {
+                label("processes.cpuSet.x3dCcd")
+            }
+            argus_core::hardware::CpuSetBadge::X3dCcd { no_smt: true, .. } => {
+                label("processes.cpuSet.x3dCcdNoSmt")
+            }
+            argus_core::hardware::CpuSetBadge::Ccd {
+                index,
+                no_smt: false,
+            } => tr!("processes.cpuSet.ccd", index = index),
+            argus_core::hardware::CpuSetBadge::Ccd {
+                index,
+                no_smt: true,
+            } => tr!("processes.cpuSet.ccdNoSmt", index = index),
+            argus_core::hardware::CpuSetBadge::PerformanceCores => {
+                label("processes.cpuSet.performanceCores")
+            }
+            argus_core::hardware::CpuSetBadge::EfficiencyCores => {
+                label("processes.cpuSet.efficiencyCores")
+            }
+            argus_core::hardware::CpuSetBadge::NoSmt => label("processes.cpuSet.noSmt"),
+            argus_core::hardware::CpuSetBadge::Custom { count } => {
+                tr!("processes.cpuSet.logicalCores", count = count)
+            }
+        };
+        if self.total > 1 {
+            tr!(
+                "processes.cpuSet.badge.groupHint",
+                count = self.assigned,
+                total = self.total,
+                target = target
+            )
+        } else {
+            tr!("processes.cpuSet.badge.singleHint", target = target)
+        }
+    }
+}
+
 /// A name's data-dependent marks, shared by every frame of the same row list.
 /// Page-specific visibility remains in `name_cell`; these facts have no theme
 /// or language dependencies and contain no process-image handles.
@@ -39,6 +151,8 @@ pub(super) struct NameFacts {
     pub startup_missing: bool,
     /// The leak alert the row carries (`LeakAnnotations::row_kind`).
     pub leak: Option<crate::frontend::leaks::LeakKind>,
+    /// CPU Set / CCD badge across the row's process members.
+    pub cpu_set: Option<CpuSetRowMark>,
 }
 
 impl NameFacts {
@@ -51,11 +165,28 @@ impl NameFacts {
         let mut efficiency_count = 0usize;
         let mut all_suspended = true;
         let mut proc_count = 0usize;
+        let mut cpu_set_first: Option<argus_core::hardware::CpuSetBadge> = None;
+        let mut cpu_set_mixed = false;
+        let mut cpu_set_assigned = 0usize;
         for member in row.members() {
             proc_count += 1;
             efficiency_count += usize::from(member.efficiency);
             all_suspended &= member.suspended;
+            if let Some(badge) = member.cpu_set_badge {
+                cpu_set_assigned += 1;
+                match cpu_set_first {
+                    None => cpu_set_first = Some(badge),
+                    Some(prev) if prev != badge => cpu_set_mixed = true,
+                    _ => {}
+                }
+            }
         }
+        let cpu_set = cpu_set_first.map(|badge| CpuSetRowMark {
+            badge,
+            mixed: cpu_set_mixed,
+            assigned: cpu_set_assigned,
+            total: proc_count,
+        });
         let members = match &row.kind {
             model::RowKind::ConnectionGroup { count, .. } => *count,
             _ => proc_count,
@@ -125,6 +256,7 @@ impl NameFacts {
             startup_disabled: startup.is_some_and(|s| !s.enabled),
             startup_missing: startup.is_some_and(|s| !s.exists && s.path.is_some()),
             leak: leaks.row_kind(row),
+            cpu_set,
         }
     }
 }
@@ -1396,6 +1528,30 @@ impl NativeTable {
                 element =
                     element.child(tag(label("processes.suspended"), p.stroke_strong, p.muted));
             }
+            if let Some(cpu_set) = facts.cpu_set {
+                let (border, color) = if !cpu_set.mixed
+                    && matches!(
+                        cpu_set.badge,
+                        argus_core::hardware::CpuSetBadge::X3dCcd { .. }
+                    ) {
+                    (p.accent.opacity(0.65), p.accent)
+                } else if !cpu_set.mixed
+                    && matches!(
+                        cpu_set.badge,
+                        argus_core::hardware::CpuSetBadge::Ccd { .. }
+                            | argus_core::hardware::CpuSetBadge::EfficiencyCores
+                    ) {
+                    (p.cpu_e.opacity(0.65), p.cpu_e)
+                } else {
+                    (p.cpu.opacity(0.60), p.cpu)
+                };
+                let mark = tag(cpu_set.tag_text(), border, color);
+                element = if near {
+                    element.child(hint(mark, "cpuset", Some(cpu_set.hint_text())))
+                } else {
+                    element.child(mark)
+                };
+            }
             // A leak alert: the kind in amber, what it rests on under the pointer.
             if let Some(kind) = facts.leak {
                 let mark = tag(
@@ -1747,6 +1903,35 @@ mod tests {
         assert!(facts.suspended && !facts.all_suspended && !facts.kernel);
         assert_eq!(facts.members, 2);
         assert_eq!(facts.member_count, "2");
+        assert!(facts.cpu_set.is_none());
+
+        let ccd_snap = Arc::new(Snapshot {
+            processes: vec![
+                ProcessRow {
+                    cpu_set_badge: Some(argus_core::hardware::CpuSetBadge::X3dCcd {
+                        index: 0,
+                        no_smt: false,
+                    }),
+                    ..Default::default()
+                },
+                ProcessRow::default(),
+            ],
+            ..Default::default()
+        });
+        let ccd_group = Row::process_group(
+            &ccd_snap,
+            vec![0, 1],
+            crate::frontend::model::GroupKind::App,
+            "g:ccd".into(),
+            String::new(),
+            String::new(),
+        );
+        let ccd_facts = NameFacts::of(&ccd_group, &leaks, None, None);
+        let mark = ccd_facts.cpu_set.expect("cpu_set mark present");
+        assert_eq!(mark.assigned, 1);
+        assert_eq!(mark.total, 2);
+        assert!(!mark.mixed);
+        assert_eq!(mark.tag_text(), "CCD 0 · 1");
 
         let mut p_only = group_snap.processes[0].clone();
         p_only.web_view = None;

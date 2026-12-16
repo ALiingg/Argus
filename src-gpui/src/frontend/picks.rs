@@ -267,7 +267,11 @@ impl Desktop {
             .danger(),
             MenuItem::separator(),
         ];
-        items.extend(Self::batch_items(&members, &args, identity_ready));
+        let cpu = self
+            .snapshot
+            .as_ref()
+            .map(|s| (s.hardware.cpu.as_ref(), self.options.fixture.is_none()));
+        items.extend(Self::batch_items(&members, &args, identity_ready, cpu));
         items.push(MenuItem::separator());
         let lines = |text: &dyn Fn(&Row) -> Option<String>| Self::picked_lines(&rows, text);
         let copy = |name: &str, value: String, what: &'static str| {

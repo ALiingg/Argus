@@ -621,6 +621,7 @@ mod tests {
             priority: Some(argus_core::actions::Priority::BelowNormal),
             efficiency: Some(true),
             enabled: true,
+            cpu_set: None,
         });
 
         let preferences = BTreeMap::from([

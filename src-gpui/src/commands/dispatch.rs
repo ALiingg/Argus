@@ -254,7 +254,13 @@ pub fn execute(host: &Host, command: AppCommand) -> Result<AppReply, HostActionE
             Ok(AppReply::Settings(commands::set_autostart(host, enabled)?))
         }
         AppCommand::SetRules { rules } => Ok(AppReply::Settings(commands::set_rules(host, rules)?)),
+        AppCommand::SetCpuScheduling { policy } => Ok(AppReply::Settings(
+            commands::set_cpu_scheduling(host, policy)?,
+        )),
         AppCommand::RuleStats => Ok(AppReply::RuleStats(commands::rule_stats(app))),
+        AppCommand::SchedulingStatus => {
+            Ok(AppReply::SchedulingStatus(commands::scheduling_status(app)))
+        }
         AppCommand::HistoryRange => Ok(AppReply::HistoryRange(commands::history_range(dir))),
         AppCommand::HistoryPoints {
             from,
@@ -508,6 +514,13 @@ pub fn execute(host: &Host, command: AppCommand) -> Result<AppReply, HostActionE
                             commands::set_suspended(app, target.pid, target.create_time, *suspend)
                                 .map(|()| BatchItemValue::Done)
                         }
+                        BatchOperation::SetCpuSets(cpu_set_ids) => commands::set_cpu_sets(
+                            app,
+                            target.pid,
+                            target.create_time,
+                            cpu_set_ids.clone(),
+                        )
+                        .map(|()| BatchItemValue::Done),
                     };
                     BatchItemResult {
                         pid: target.pid,

@@ -35,6 +35,7 @@ pub(in crate::frontend) enum Answer {
     /// The registered just-in-time debugger, if any.
     Debugger,
     RuleStats,
+    SchedulingStatus,
     HistoryUsage,
     HistoryRange,
     HistoryDays,
@@ -61,7 +62,7 @@ pub(in crate::frontend) enum Answer {
 }
 
 /// The answers without a parameter, each with its name.
-const NAMED: [(Answer, &str); 27] = [
+const NAMED: [(Answer, &str); 28] = [
     (Answer::Inspector, "inspector"),
     (Answer::Settings, "settings"),
     (Answer::Info, "info"),
@@ -78,6 +79,7 @@ const NAMED: [(Answer, &str); 27] = [
     (Answer::DesktopShell, "desktopShell"),
     (Answer::Debugger, "debugger"),
     (Answer::RuleStats, "ruleStats"),
+    (Answer::SchedulingStatus, "schedulingStatus"),
     (Answer::HistoryUsage, "historyUsage"),
     (Answer::HistoryRange, "historyRange"),
     (Answer::HistoryDays, "historyDays"),

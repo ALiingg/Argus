@@ -184,6 +184,27 @@ pub fn set_efficiency_mode(
     .map_err(Into::into)
 }
 
+pub fn set_cpu_sets(
+    state: &AppState,
+    pid: u32,
+    create_time: i64,
+    cpu_set_ids: Vec<u32>,
+) -> Result<(), crate::app_command::HostActionError> {
+    app_commands::set_cpu_sets(
+        state.elevated,
+        &state.sampler,
+        &ServicePrivilegeRouter,
+        pid,
+        create_time,
+        cpu_set_ids,
+    )
+    .map_err(Into::into)
+}
+
+pub fn get_cpu_sets(pid: u32, create_time: i64) -> Vec<u32> {
+    app_commands::get_cpu_sets(pid, create_time)
+}
+
 pub fn set_io_priority(
     state: &AppState,
     pid: u32,

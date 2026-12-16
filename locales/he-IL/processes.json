@@ -439,7 +439,8 @@
     "copyPidWhat": "PID",
     "copyColumn": "העתק את \"{column}\"",
     "columnWhat": "\"{column}\"",
-    "details": "פרטים"
+    "details": "פרטים",
+    "cpuSet": "קבוצות CPU"
   },
   "tree": {
     "expandAll": "הרחב הכל",
@@ -563,5 +564,28 @@
     "maximize": "הגדל",
     "close": "סגור חלון",
     "copyTitle": "העתק כותרת"
+  },
+  "cpuSet": {
+    "default": "ברירת מחדל (ללא הגבלה)",
+    "x3dCcd": "ליבות 3D V-Cache (CCD 0)",
+    "x3dCcdNoSmt": "ליבות 3D V-Cache (ללא SMT)",
+    "ccd": "CCD {index}",
+    "ccdNoSmt": "CCD {index} (ללא SMT)",
+    "performanceCores": "ליבות ביצועים (P-Core)",
+    "efficiencyCores": "ליבות יעילות (E-Core)",
+    "noSmt": "ללא SMT (תהליכונים ראשיים בלבד)",
+    "logicalCores": "{count} ליבות לוגיות",
+    "badge": {
+      "ccd": "CCD {index}",
+      "ccdNoSmt": "CCD {index} · -SMT",
+      "pCore": "P-Core",
+      "eCore": "E-Core",
+      "noSmt": "No SMT",
+      "custom": "{count}C",
+      "mixedShort": "CPU · {count}",
+      "singleHint": "קבוצות CPU:‏ {target}",
+      "groupHint": "{count}/{total} תהליכים עם קבוצות CPU:‏ {target}",
+      "mixedHint": "{count}/{total} תהליכים עם קבוצות CPU שונות"
+    }
   }
 }

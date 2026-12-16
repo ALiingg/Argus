@@ -35,7 +35,7 @@ use serde::{Deserialize, Serialize};
 pub use battery::{BatteryInfo, BatteryStats};
 #[cfg(windows)]
 pub use cpu::cpu_info;
-pub use cpu::{CpuInfo, CpuThread};
+pub use cpu::{CpuCacheGroup, CpuInfo, CpuSetBadge, CpuSetPreset, CpuThread};
 pub use disk::{DiskInfo, DiskStats};
 pub use gpu::{DirectXInfo, GpuInfo, GpuStats, GpuUtilSource};
 pub use kernel_sensors::{

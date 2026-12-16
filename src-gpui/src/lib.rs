@@ -364,6 +364,7 @@ pub fn run() -> anyhow::Result<()> {
     }
     if !options.test {
         state.rules.set_rules(saved.rules.clone());
+        state.rules.set_policy(saved.cpu_scheduling.clone());
         if platform::KERNEL_SENSORS_SUPPORTED {
             state
                 .sampler

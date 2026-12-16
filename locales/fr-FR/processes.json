@@ -439,7 +439,8 @@
     "copyPidWhat": "PID",
     "copyColumn": "Copier « {column} »",
     "columnWhat": "« {column} »",
-    "details": "Détails"
+    "details": "Détails",
+    "cpuSet": "Jeux de CPU"
   },
   "tree": {
     "expandAll": "Tout développer",
@@ -563,5 +564,28 @@
     "maximize": "Agrandir",
     "close": "Fermer la fenêtre",
     "copyTitle": "Copier le titre"
+  },
+  "cpuSet": {
+    "default": "Par défaut (Sans restriction)",
+    "x3dCcd": "Cœurs 3D V-Cache (CCD 0)",
+    "x3dCcdNoSmt": "Cœurs 3D V-Cache (Sans SMT)",
+    "ccd": "CCD {index}",
+    "ccdNoSmt": "CCD {index} (Sans SMT)",
+    "performanceCores": "Cœurs Performance (P-Core)",
+    "efficiencyCores": "Cœurs Efficacité (E-Core)",
+    "noSmt": "Sans SMT (Threads principaux)",
+    "logicalCores": "{count} cœurs logiques",
+    "badge": {
+      "ccd": "CCD {index}",
+      "ccdNoSmt": "CCD {index} · -SMT",
+      "pCore": "P-Core",
+      "eCore": "E-Core",
+      "noSmt": "No SMT",
+      "custom": "{count}C",
+      "mixedShort": "CPU · {count}",
+      "singleHint": "Jeux de CPU : {target}",
+      "groupHint": "{count}/{total} processus avec jeux de CPU : {target}",
+      "mixedHint": "{count}/{total} processus avec différents jeux de CPU"
+    }
   }
 }

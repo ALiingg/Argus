@@ -9,9 +9,11 @@ use windows::Win32::System::Power::{
 };
 #[cfg(windows)]
 use windows::Win32::System::SystemInformation::{
-    CACHE_RELATIONSHIP, GROUP_AFFINITY, GetLogicalProcessorInformationEx, NUMA_NODE_RELATIONSHIP,
-    PROCESSOR_RELATIONSHIP, RelationAll, RelationCache, RelationNumaNode, RelationNumaNodeEx,
-    RelationProcessorCore, RelationProcessorPackage, SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX,
+    CACHE_RELATIONSHIP, CpuSetInformation, GROUP_AFFINITY, GetLogicalProcessorInformationEx,
+    GetSystemCpuSetInformation, NUMA_NODE_RELATIONSHIP, PROCESSOR_RELATIONSHIP, RelationAll,
+    RelationCache, RelationNumaNode, RelationNumaNodeEx, RelationProcessorCore,
+    RelationProcessorPackage, SYSTEM_CPU_SET_INFORMATION,
+    SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX,
 };
 #[cfg(windows)]
 use windows::Win32::System::Threading::{
@@ -59,6 +61,9 @@ pub struct CpuInfo {
     pub virtualization: bool,
     /// Dense logical-processor order, sorted by (group, processor).
     pub threads: Vec<CpuThread>,
+    /// L3 cache / CCD groups sorted by index (e.g. CCD 0 with 3D V-Cache, CCD 1).
+    #[serde(default)]
+    pub ccds: Vec<CpuCacheGroup>,
     /// Processor Information instance names use a NUMA node and an index within it.
     #[serde(skip)]
     pub(super) counter_threads: BTreeMap<u32, Vec<Option<usize>>>,
@@ -87,6 +92,7 @@ struct CpuInfoWire {
     l3: u64,
     virtualization: bool,
     threads: Vec<CpuThread>,
+    ccds: Vec<CpuCacheGroup>,
 }
 
 impl<'de> serde::Deserialize<'de> for CpuInfo {
@@ -120,6 +126,7 @@ impl<'de> serde::Deserialize<'de> for CpuInfo {
             l3: w.l3,
             virtualization: w.virtualization,
             threads: w.threads,
+            ccds: w.ccds,
             counter_threads: BTreeMap::new(),
         })
     }
@@ -136,6 +143,252 @@ pub struct CpuThread {
     pub efficient: bool,
     /// A low-power efficiency core (Intel LP E-core); also `efficient`.
     pub low_power: bool,
+    /// Windows CPU Set identifier from `GetSystemCpuSetInformation` (`0` when unavailable).
+    pub cpu_set_id: u32,
+    /// 0-based CCD / L3 cache group index.
+    pub ccd: u8,
+    /// NUMA node index reported by CPU Set / topology information.
+    pub numa_node: u8,
+    /// First logical thread of each physical core (used for "No SMT" presets).
+    pub smt_primary: bool,
+}
+
+/// One L3 cache / CCD group discovered from Windows topology.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct CpuCacheGroup {
+    pub index: u8,
+    pub size_bytes: u64,
+    pub cores: u32,
+    pub logical: u32,
+    /// True when this CCD's L3 cache is larger than sibling CCDs (AMD 3D V-Cache).
+    pub vcache: bool,
+}
+
+/// Reusable CPU Set scheduling target resolved against [`CpuInfo`].
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum CpuSetPreset {
+    /// Automatically picks the 3D V-Cache CCD (falls back to CCD 0).
+    X3dCcd,
+    /// Specific CCD / L3 cache group (`0` = CCD 0, `1` = CCD 1, ...).
+    Ccd { index: u8 },
+    /// X3D CCD with only primary SMT threads (no hyper-threading).
+    X3dCcdNoSmt,
+    /// Specific CCD with only primary SMT threads.
+    CcdNoSmt { index: u8 },
+    /// Hybrid CPUs: only P-cores.
+    PerformanceCores,
+    /// Hybrid CPUs: only E-cores (and LP E-cores).
+    EfficiencyCores,
+    /// All physical cores' primary thread only (software No-SMT).
+    NoSmt,
+    /// Explicit 0-based logical thread indices into [`CpuInfo::threads`].
+    LogicalCores { cores: Vec<u16> },
+}
+
+/// Compact `Copy` representation of an assigned CPU Set preset for process-list badges.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum CpuSetBadge {
+    X3dCcd { index: u8, no_smt: bool },
+    Ccd { index: u8, no_smt: bool },
+    PerformanceCores,
+    EfficiencyCores,
+    NoSmt,
+    Custom { count: u16 },
+}
+
+impl CpuInfo {
+    /// Whether this CPU reports multiple CCDs where at least one carries larger 3D V-Cache.
+    pub fn has_x3d_vcache(&self) -> bool {
+        self.ccds.iter().any(|c| c.vcache)
+    }
+
+    /// 0-based index of the 3D V-Cache CCD, or `Some(0)` when CCDs are known.
+    pub fn x3d_ccd_index(&self) -> Option<u8> {
+        self.ccds
+            .iter()
+            .find(|c| c.vcache)
+            .or_else(|| self.ccds.first())
+            .map(|c| c.index)
+    }
+
+    /// Whether simultaneous multithreading (more than one thread per core) is active.
+    pub fn has_smt(&self) -> bool {
+        self.logical > self.cores && self.cores > 0
+    }
+
+    /// Whether the CPU mixes P-cores and E-cores / LP E-cores.
+    pub fn has_hybrid_cores(&self) -> bool {
+        self.performance_cores > 0 && (self.efficiency_cores + self.low_power_cores) > 0
+    }
+
+    /// Best default offload target for background / non-game workloads:
+    /// prefers non-X3D CCD on multi-CCD CPUs, else E-cores on hybrid CPUs.
+    pub fn default_offload_preset(&self) -> Option<CpuSetPreset> {
+        if self.ccds.len() > 1 {
+            let index = self
+                .ccds
+                .iter()
+                .find(|c| !c.vcache)
+                .or_else(|| self.ccds.get(1))
+                .map(|c| c.index)
+                .unwrap_or(1);
+            Some(CpuSetPreset::Ccd { index })
+        } else if self.has_hybrid_cores() {
+            Some(CpuSetPreset::EfficiencyCores)
+        } else {
+            None
+        }
+    }
+
+    /// Presets applicable to this CPU's real topology.
+    pub fn available_presets(&self) -> Vec<CpuSetPreset> {
+        let mut presets = Vec::new();
+        if self.ccds.len() > 1 {
+            if self.has_x3d_vcache() {
+                presets.push(CpuSetPreset::X3dCcd);
+                if self.has_smt() {
+                    presets.push(CpuSetPreset::X3dCcdNoSmt);
+                }
+            }
+            for ccd in &self.ccds {
+                if self.has_x3d_vcache() && ccd.vcache {
+                    continue;
+                }
+                presets.push(CpuSetPreset::Ccd { index: ccd.index });
+            }
+        }
+        if self.has_hybrid_cores() {
+            presets.push(CpuSetPreset::PerformanceCores);
+            presets.push(CpuSetPreset::EfficiencyCores);
+        }
+        if self.has_smt() {
+            presets.push(CpuSetPreset::NoSmt);
+        }
+        presets
+    }
+
+    /// Resolves `preset` into concrete Windows CPU Set IDs (`SetProcessDefaultCpuSets`).
+    /// Returns an empty list if no matching CPU Set IDs are known.
+    pub fn resolve_cpu_set_ids(&self, preset: &CpuSetPreset) -> Vec<u32> {
+        let mut ids: Vec<u32> = match preset {
+            CpuSetPreset::X3dCcd => {
+                let target = self.x3d_ccd_index().unwrap_or(0);
+                self.threads
+                    .iter()
+                    .filter(|t| t.ccd == target && t.cpu_set_id != 0)
+                    .map(|t| t.cpu_set_id)
+                    .collect()
+            }
+            CpuSetPreset::Ccd { index } => self
+                .threads
+                .iter()
+                .filter(|t| t.ccd == *index && t.cpu_set_id != 0)
+                .map(|t| t.cpu_set_id)
+                .collect(),
+            CpuSetPreset::X3dCcdNoSmt => {
+                let target = self.x3d_ccd_index().unwrap_or(0);
+                self.threads
+                    .iter()
+                    .filter(|t| t.ccd == target && t.smt_primary && t.cpu_set_id != 0)
+                    .map(|t| t.cpu_set_id)
+                    .collect()
+            }
+            CpuSetPreset::CcdNoSmt { index } => self
+                .threads
+                .iter()
+                .filter(|t| t.ccd == *index && t.smt_primary && t.cpu_set_id != 0)
+                .map(|t| t.cpu_set_id)
+                .collect(),
+            CpuSetPreset::PerformanceCores => self
+                .threads
+                .iter()
+                .filter(|t| !t.efficient && t.cpu_set_id != 0)
+                .map(|t| t.cpu_set_id)
+                .collect(),
+            CpuSetPreset::EfficiencyCores => self
+                .threads
+                .iter()
+                .filter(|t| t.efficient && t.cpu_set_id != 0)
+                .map(|t| t.cpu_set_id)
+                .collect(),
+            CpuSetPreset::NoSmt => self
+                .threads
+                .iter()
+                .filter(|t| t.smt_primary && t.cpu_set_id != 0)
+                .map(|t| t.cpu_set_id)
+                .collect(),
+            CpuSetPreset::LogicalCores { cores } => cores
+                .iter()
+                .filter_map(|&idx| self.threads.get(usize::from(idx)))
+                .filter(|t| t.cpu_set_id != 0)
+                .map(|t| t.cpu_set_id)
+                .collect(),
+        };
+        ids.sort_unstable();
+        ids.dedup();
+        ids
+    }
+
+    /// Matches an active set of CPU Set IDs back to the closest known preset or `LogicalCores`.
+    pub fn match_preset(&self, ids: &[u32]) -> Option<CpuSetPreset> {
+        if ids.is_empty() {
+            return None;
+        }
+        let mut normalized = ids.to_vec();
+        normalized.sort_unstable();
+        normalized.dedup();
+        for candidate in self.available_presets() {
+            let resolved = self.resolve_cpu_set_ids(&candidate);
+            if !resolved.is_empty() && resolved == normalized {
+                return Some(candidate);
+            }
+        }
+        let cores: Vec<u16> = self
+            .threads
+            .iter()
+            .enumerate()
+            .filter(|(_, t)| t.cpu_set_id != 0 && normalized.contains(&t.cpu_set_id))
+            .filter_map(|(i, _)| u16::try_from(i).ok())
+            .collect();
+        (!cores.is_empty()).then_some(CpuSetPreset::LogicalCores { cores })
+    }
+
+    /// Converts an active list of CPU Set IDs into a compact badge for process rows.
+    pub fn match_badge(&self, ids: &[u32]) -> Option<CpuSetBadge> {
+        if ids.is_empty() {
+            return None;
+        }
+        match self.match_preset(ids) {
+            Some(CpuSetPreset::X3dCcd) => Some(CpuSetBadge::X3dCcd {
+                index: self.x3d_ccd_index().unwrap_or(0),
+                no_smt: false,
+            }),
+            Some(CpuSetPreset::X3dCcdNoSmt) => Some(CpuSetBadge::X3dCcd {
+                index: self.x3d_ccd_index().unwrap_or(0),
+                no_smt: true,
+            }),
+            Some(CpuSetPreset::Ccd { index }) => Some(CpuSetBadge::Ccd {
+                index,
+                no_smt: false,
+            }),
+            Some(CpuSetPreset::CcdNoSmt { index }) => Some(CpuSetBadge::Ccd {
+                index,
+                no_smt: true,
+            }),
+            Some(CpuSetPreset::PerformanceCores) => Some(CpuSetBadge::PerformanceCores),
+            Some(CpuSetPreset::EfficiencyCores) => Some(CpuSetBadge::EfficiencyCores),
+            Some(CpuSetPreset::NoSmt) => Some(CpuSetBadge::NoSmt),
+            Some(CpuSetPreset::LogicalCores { cores }) => Some(CpuSetBadge::Custom {
+                count: cores.len().min(u16::MAX as usize) as u16,
+            }),
+            None => Some(CpuSetBadge::Custom {
+                count: ids.len().min(u16::MAX as usize) as u16,
+            }),
+        }
+    }
 }
 
 #[cfg(any(windows, test))]
@@ -414,6 +667,7 @@ pub fn cpu_info() -> CpuInfo {
     let mut core_classes = Vec::new();
     // (group, mask) of the processors each L3 cache serves
     let mut l3_masks: Vec<(u16, usize)> = Vec::new();
+    let mut l3_groups: Vec<(u64, Vec<(u16, usize)>)> = Vec::new();
     let mut numa_masks = BTreeMap::<(u32, u16), usize>::new();
     let mut offset = 0usize;
     let total_len = (len as usize).min(buf.len());
@@ -500,8 +754,13 @@ pub fn cpu_info() -> CpuInfo {
                 if cache.Level == 3 {
                     let masks_ptr =
                         unsafe { std::ptr::addr_of!((*cache_ptr).Anonymous.GroupMasks) }.cast();
+                    let mut group_masks = Vec::new();
                     for m in masks_in_record(masks_ptr, cache.GroupCount, 1) {
                         l3_masks.push((m.Group, m.Mask));
+                        group_masks.push((m.Group, m.Mask));
+                    }
+                    if !group_masks.is_empty() {
+                        l3_groups.push((size, group_masks));
                     }
                 }
             }
@@ -523,7 +782,142 @@ pub fn cpu_info() -> CpuInfo {
     info.threads
         .sort_unstable_by_key(|t| (t.group, t.processor));
     info.index_numa_threads(numa_masks);
+    populate_cpu_sets(&mut info, &l3_groups);
     info
+}
+
+#[cfg(windows)]
+fn query_system_cpu_sets() -> Vec<(u16, u8, u32, u8, u8)> {
+    let mut len = 0u32;
+    let _ = unsafe { GetSystemCpuSetInformation(None, 0, &mut len, None, None) };
+    if len == 0 || len as usize > 4 * 1024 * 1024 {
+        return Vec::new();
+    }
+    let Some(mut buf) = AlignedBuf::try_with_capacity(len as usize) else {
+        return Vec::new();
+    };
+    let ok = unsafe {
+        GetSystemCpuSetInformation(Some(buf.as_mut_ptr().cast()), len, &mut len, None, None)
+    }
+    .as_bool();
+    if !ok {
+        return Vec::new();
+    }
+    let total_len = (len as usize).min(buf.len());
+    let header_size = std::mem::offset_of!(SYSTEM_CPU_SET_INFORMATION, Anonymous);
+    let mut offset = 0usize;
+    let mut out = Vec::new();
+    while offset + header_size <= total_len {
+        let ptr = unsafe { buf.as_ptr().add(offset) } as *const SYSTEM_CPU_SET_INFORMATION;
+        if !ptr.is_aligned() {
+            break;
+        }
+        let rec_size = unsafe { std::ptr::addr_of!((*ptr).Size).read() } as usize;
+        if rec_size < size_of::<SYSTEM_CPU_SET_INFORMATION>() || rec_size > total_len - offset {
+            break;
+        }
+        let rec_type = unsafe { std::ptr::addr_of!((*ptr).Type).read() };
+        if rec_type == CpuSetInformation {
+            let cs = unsafe { std::ptr::addr_of!((*ptr).Anonymous.CpuSet).read() };
+            out.push((
+                cs.Group,
+                cs.LogicalProcessorIndex,
+                cs.Id,
+                cs.LastLevelCacheIndex,
+                cs.NumaNodeIndex,
+            ));
+        }
+        offset += rec_size;
+    }
+    out
+}
+
+#[cfg(windows)]
+fn populate_cpu_sets(info: &mut CpuInfo, l3_groups: &[(u64, Vec<(u16, usize)>)]) {
+    let mut seen_cores = std::collections::HashSet::new();
+    for thread in &mut info.threads {
+        thread.smt_primary = seen_cores.insert(thread.core);
+    }
+
+    let cpu_sets = query_system_cpu_sets();
+    let mut llc_by_thread = vec![0u8; info.threads.len()];
+    for (idx, thread) in info.threads.iter_mut().enumerate() {
+        if let Some(&(_, _, id, llc, numa)) = cpu_sets
+            .iter()
+            .find(|&&(g, lp, _, _, _)| g == thread.group && lp == thread.processor)
+        {
+            thread.cpu_set_id = id;
+            thread.numa_node = numa;
+            llc_by_thread[idx] = llc;
+        }
+    }
+
+    // Build CCD groups ordered by lowest logical thread index.
+    let mut raw_groups: Vec<(usize, u64, Vec<usize>)> = Vec::new();
+    if !l3_groups.is_empty() {
+        for (size, masks) in l3_groups {
+            let members: Vec<usize> = info
+                .threads
+                .iter()
+                .enumerate()
+                .filter(|(_, t)| {
+                    masks
+                        .iter()
+                        .any(|&(g, mask)| g == t.group && (mask & (1usize << t.processor)) != 0)
+                })
+                .map(|(idx, _)| idx)
+                .collect();
+            if let Some(&first) = members.first() {
+                raw_groups.push((first, *size, members));
+            }
+        }
+        raw_groups.sort_by_key(|(first, _, _)| *first);
+    } else if !cpu_sets.is_empty() {
+        let mut by_llc: BTreeMap<u8, Vec<usize>> = BTreeMap::new();
+        for (idx, &llc) in llc_by_thread.iter().enumerate() {
+            by_llc.entry(llc).or_default().push(idx);
+        }
+        for (_, members) in by_llc {
+            if let Some(&first) = members.first() {
+                raw_groups.push((first, 0, members));
+            }
+        }
+        raw_groups.sort_by_key(|(first, _, _)| *first);
+    }
+
+    if raw_groups.is_empty() {
+        return;
+    }
+
+    let min_l3 = raw_groups
+        .iter()
+        .map(|(_, s, _)| *s)
+        .filter(|&s| s > 0)
+        .min()
+        .unwrap_or(0);
+    let max_l3 = raw_groups.iter().map(|(_, s, _)| *s).max().unwrap_or(0);
+    let has_vcache_diff = raw_groups.len() > 1 && min_l3 > 0 && max_l3 > min_l3;
+
+    info.ccds.clear();
+    for (ccd_idx, (_, size_bytes, members)) in raw_groups.into_iter().enumerate() {
+        let Ok(ccd) = u8::try_from(ccd_idx) else {
+            break;
+        };
+        let mut cores = std::collections::HashSet::new();
+        let logical = members.len() as u32;
+        for idx in members {
+            let thread = &mut info.threads[idx];
+            thread.ccd = ccd;
+            cores.insert(thread.core);
+        }
+        info.ccds.push(CpuCacheGroup {
+            index: ccd,
+            size_bytes,
+            cores: cores.len() as u32,
+            logical,
+            vcache: has_vcache_diff && size_bytes == max_l3,
+        });
+    }
 }
 
 #[cfg(any(windows, test))]
@@ -1144,5 +1538,117 @@ mod tests {
             );
         }
         assert_eq!(select_base_frequency(None, || Some(0)), (0, None));
+    }
+
+    #[test]
+    fn cpu_set_presets_resolve_dual_ccd_x3d_and_hybrid_topologies() {
+        let mut x3d = CpuInfo {
+            cores: 16,
+            logical: 32,
+            ccds: vec![
+                CpuCacheGroup {
+                    index: 0,
+                    size_bytes: 96 * 1024 * 1024,
+                    cores: 8,
+                    logical: 16,
+                    vcache: true,
+                },
+                CpuCacheGroup {
+                    index: 1,
+                    size_bytes: 32 * 1024 * 1024,
+                    cores: 8,
+                    logical: 16,
+                    vcache: false,
+                },
+            ],
+            ..Default::default()
+        };
+        for lp in 0u8..32 {
+            x3d.threads.push(CpuThread {
+                group: 0,
+                processor: lp,
+                core: u32::from(lp / 2),
+                efficient: false,
+                low_power: false,
+                cpu_set_id: 0x100 + u32::from(lp),
+                ccd: if lp < 16 { 0 } else { 1 },
+                numa_node: 0,
+                smt_primary: lp % 2 == 0,
+            });
+        }
+        assert!(x3d.has_x3d_vcache());
+        assert_eq!(x3d.x3d_ccd_index(), Some(0));
+        assert_eq!(
+            x3d.default_offload_preset(),
+            Some(CpuSetPreset::Ccd { index: 1 })
+        );
+        let ccd0 = x3d.resolve_cpu_set_ids(&CpuSetPreset::X3dCcd);
+        assert_eq!(ccd0.len(), 16);
+        assert_eq!(ccd0[0], 0x100);
+        assert_eq!(ccd0[15], 0x10f);
+        assert_eq!(x3d.match_preset(&ccd0), Some(CpuSetPreset::X3dCcd));
+
+        let ccd1 = x3d.resolve_cpu_set_ids(&CpuSetPreset::Ccd { index: 1 });
+        assert_eq!(ccd1.len(), 16);
+        assert_eq!(ccd1[0], 0x110);
+        assert_eq!(x3d.match_preset(&ccd1), Some(CpuSetPreset::Ccd { index: 1 }));
+
+        let ccd0_nosmt = x3d.resolve_cpu_set_ids(&CpuSetPreset::X3dCcdNoSmt);
+        assert_eq!(ccd0_nosmt, (0..8).map(|i| 0x100 + i * 2).collect::<Vec<_>>());
+        assert_eq!(
+            x3d.match_preset(&ccd0_nosmt),
+            Some(CpuSetPreset::X3dCcdNoSmt)
+        );
+
+        let custom = CpuSetPreset::LogicalCores {
+            cores: vec![0, 2, 16],
+        };
+        let custom_ids = x3d.resolve_cpu_set_ids(&custom);
+        assert_eq!(custom_ids, vec![0x100, 0x102, 0x110]);
+        assert_eq!(x3d.match_preset(&custom_ids), Some(custom));
+
+        let mut hybrid = CpuInfo {
+            cores: 6,
+            performance_cores: 2,
+            efficiency_cores: 4,
+            logical: 8,
+            ..Default::default()
+        };
+        for lp in 0u8..8 {
+            let is_p = lp < 4;
+            hybrid.threads.push(CpuThread {
+                group: 0,
+                processor: lp,
+                core: if is_p { u32::from(lp / 2) } else { u32::from(lp - 2) },
+                efficient: !is_p,
+                low_power: false,
+                cpu_set_id: 0x200 + u32::from(lp),
+                ccd: 0,
+                numa_node: 0,
+                smt_primary: !is_p || lp % 2 == 0,
+            });
+        }
+        assert_eq!(
+            hybrid.default_offload_preset(),
+            Some(CpuSetPreset::EfficiencyCores)
+        );
+        assert_eq!(
+            hybrid.resolve_cpu_set_ids(&CpuSetPreset::PerformanceCores),
+            vec![0x200, 0x201, 0x202, 0x203]
+        );
+        assert_eq!(
+            hybrid.resolve_cpu_set_ids(&CpuSetPreset::EfficiencyCores),
+            vec![0x204, 0x205, 0x206, 0x207]
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn live_windows_cpu_info_discovers_cpu_sets_and_ccds() {
+        let info = super::cpu_info();
+        assert!(!info.threads.is_empty());
+        assert!(info.threads.iter().all(|t| t.cpu_set_id != 0));
+        assert!(!info.ccds.is_empty());
+        eprintln!("Live CPU: {} | ccds={:?}", info.name, info.ccds);
     }
 }

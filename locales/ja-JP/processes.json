@@ -431,7 +431,8 @@
     "copyPidWhat": "PID",
     "copyColumn": "「{column}」をコピー",
     "columnWhat": "「{column}」",
-    "details": "詳細"
+    "details": "詳細",
+    "cpuSet": "CPU セット"
   },
   "tree": {
     "expandAll": "すべて展開",
@@ -539,5 +540,28 @@
     "maximize": "最大化",
     "close": "ウィンドウを閉じる",
     "copyTitle": "タイトルをコピー"
+  },
+  "cpuSet": {
+    "default": "既定（制限なし）",
+    "x3dCcd": "3D V-Cache コア (CCD 0)",
+    "x3dCcdNoSmt": "3D V-Cache コア (SMT 無効)",
+    "ccd": "CCD {index}",
+    "ccdNoSmt": "CCD {index} (SMT 無効)",
+    "performanceCores": "P コア (Performance)",
+    "efficiencyCores": "E コア (Efficiency)",
+    "noSmt": "SMT 無効（プライマリのみ）",
+    "logicalCores": "{count} 個の論理コア",
+    "badge": {
+      "ccd": "CCD {index}",
+      "ccdNoSmt": "CCD {index} · -SMT",
+      "pCore": "P-Core",
+      "eCore": "E-Core",
+      "noSmt": "No SMT",
+      "custom": "{count}C",
+      "mixedShort": "CPU · {count}",
+      "singleHint": "CPU セット: {target}",
+      "groupHint": "{count}/{total} 個のプロセスに CPU セット設定済み: {target}",
+      "mixedHint": "{count}/{total} 個のプロセスに異なる CPU セット"
+    }
   }
 }

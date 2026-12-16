@@ -19,7 +19,7 @@ use windows::Win32::System::WindowsProgramming::QueryProcessCycleTime;
 #[cfg(windows)]
 use super::facts::{self, Facts};
 #[cfg(windows)]
-use super::handles::{Unopened, efficiency_mode, frozen, open_instance};
+use super::handles::{Unopened, default_cpu_sets, efficiency_mode, frozen, open_instance};
 #[cfg(windows)]
 use super::model::{ExtraCounters, ProcessCounters, ProcessExtra, ProcessRow};
 #[cfg(windows)]
@@ -196,6 +196,7 @@ pub(super) struct Tracked {
     efficiency: bool,
     io_priority: Option<super::priority::IoPriority>,
     memory_priority: Option<super::priority::MemoryPriority>,
+    cpu_sets: Vec<u32>,
     web_view: Option<Box<webview::State>>,
     package: Option<Box<Package>>,
     /// Marked critical (`category::critical`), read on the instance's first
@@ -536,6 +537,7 @@ impl ProcessTracker {
                             efficiency: false,
                             io_priority: None,
                             memory_priority: None,
+                            cpu_sets: Vec::new(),
                             web_view: runtime,
                             package,
                             critical: false,
@@ -556,6 +558,7 @@ impl ProcessTracker {
                 entry.efficiency = false;
                 entry.io_priority = None;
                 entry.memory_priority = None;
+                entry.cpu_sets.clear();
                 entry.priorities_read = true;
             } else if !self.background || !entry.priorities_read {
                 entry.efficiency = entry.handle.as_ref().is_some_and(|h| efficiency_mode(h.0));
@@ -567,6 +570,11 @@ impl ProcessTracker {
                     .handle
                     .as_ref()
                     .and_then(|h| super::priority::memory_priority(h.0));
+                entry.cpu_sets = entry
+                    .handle
+                    .as_ref()
+                    .map(|h| default_cpu_sets(h.0))
+                    .unwrap_or_default();
                 entry.priorities_read = true;
             }
             if !entry.critical
@@ -721,6 +729,8 @@ impl ProcessTracker {
                 efficiency: entry.efficiency,
                 io_priority: entry.io_priority,
                 memory_priority: entry.memory_priority,
+                cpu_sets: entry.cpu_sets.clone(),
+                cpu_set_badge: None,
                 app_window: false,
                 windows_process: meta.is_some_and(|m| m.windows_component) || kernel,
                 windows_core: kernel || entry.critical || entry.core_listed == Some(true),

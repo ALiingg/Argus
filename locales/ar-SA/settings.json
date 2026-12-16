@@ -521,6 +521,24 @@
       },
       "separator": ". ",
       "sentence": "{parts}."
+    },
+    "cpuSet": {
+      "label": "مجموعات CPU لـ {name}",
+      "keep": "الإبقاء على مجموعات CPU",
+      "option": "مجموعات CPU: {target}"
+    },
+    "scheduling": {
+      "title": "جدولة CPU الذكية",
+      "desc": "تحويل عمليات الخلفية ذات استهلاك CPU المرتفع تلقائيًا إلى CCD الثانوي أو أنوية الكفاءة، وإعادتها عند إغلاق الألعاب.",
+      "statusActive": "جدولة الألعاب نشطة ({games})؛ تم تحويل {count} عمليات خلفية.",
+      "statusStandby": "بانتظار تشغيل لعبة لها قاعدة CPU؛ التحويل في وضع الاستعداد.",
+      "statusAlways": "تحويل الخلفية نشط؛ تم تحويل {count} عمليات مرتفعة الاستهلاك.",
+      "onlyWhenGame": "التحويل فقط أثناء تشغيل قاعدة لعبة",
+      "threshold": "حد استهلاك CPU المرتفع",
+      "thresholdOption": "CPU ≥ {percent}%",
+      "target": "هدف التحويل",
+      "targetAuto": "تلقائي (CCD الثانوي / E-Cores)",
+      "restore": "استعادة مجموعات CPU الافتراضية بعد إغلاق اللعبة"
     }
   },
   "update": {

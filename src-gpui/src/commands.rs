@@ -30,10 +30,11 @@ pub use history::{
 pub(crate) use process::set_extra_counters;
 pub use process::{
     app_info, control_process_window, create_dump, debug_process, desktop_shell, disk_details,
-    kill_process, kill_process_tree, manage_task_manager, open_native_task_manager,
+    get_cpu_sets, kill_process, kill_process_tree, manage_task_manager, open_native_task_manager,
     open_user_accounts, process_details, registered_debugger, restart_explorer, reveal_in_explorer,
-    run_task, set_efficiency_mode, set_interval, set_io_priority, set_memory_priority, set_paused,
-    set_priority, set_suspended, sign_out_user, task_manager_ready, task_manager_status,
+    run_task, set_cpu_sets, set_efficiency_mode, set_interval, set_io_priority,
+    set_memory_priority, set_paused, set_priority, set_suspended, sign_out_user,
+    task_manager_ready, task_manager_status,
 };
 pub use services::{
     close_connection, control_service, delete_service, delete_startup_item, find_lockers,
@@ -44,10 +45,11 @@ pub use settings::{
     administrator_status, ai_access_status, apply_administrator_mode, apply_imported_settings,
     complete_onboarding, export_config, finish_config_import, finish_hotkey, get_settings,
     manage_privileged_service, note_version_seen, privileged_service_status, read_config_import,
-    resume_hotkey, rule_stats, save_change, set_administrator_mode, set_ai_access, set_autostart,
-    set_background_intervals, set_close_to_tray, set_desktop_monitor, set_graphics_adapter,
-    set_hardware_acceleration, set_hotkey, set_hotkey_enabled, set_kernel_sensors, set_language,
-    set_rules, set_taskbar_monitor, set_theme, set_thresholds, set_tray, set_update_notify,
+    resume_hotkey, rule_stats, save_change, scheduling_status, set_administrator_mode,
+    set_ai_access, set_autostart, set_background_intervals, set_close_to_tray, set_cpu_scheduling,
+    set_desktop_monitor, set_graphics_adapter, set_hardware_acceleration, set_hotkey,
+    set_hotkey_enabled, set_kernel_sensors, set_language, set_rules, set_taskbar_monitor,
+    set_theme, set_thresholds, set_tray, set_update_notify,
     set_whats_new, suspend_hotkey,
 };
 pub use updates::{
@@ -192,6 +194,15 @@ fn to_service_operation(op: &PrivilegedOperation) -> Operation {
             pid: *pid,
             create_time: *create_time,
             suspend: *suspend,
+        },
+        PrivilegedOperation::CpuSets {
+            pid,
+            create_time,
+            cpu_set_ids,
+        } => Operation::CpuSets {
+            pid: *pid,
+            create_time: *create_time,
+            cpu_set_ids: cpu_set_ids.clone(),
         },
         PrivilegedOperation::ControlService { name, action } => Operation::ControlService {
             name: name.clone(),

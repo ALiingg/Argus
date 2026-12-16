@@ -129,6 +129,13 @@ impl Desktop {
             cx,
         );
         self.request(
+            crate::app_command::AppCommand::SchedulingStatus,
+            Some(Answer::SchedulingStatus),
+            crate::app_command::RequestMeta::default(),
+            window,
+            cx,
+        );
+        self.request(
             crate::app_command::AppCommand::AiAccessStatus,
             Some(Answer::AiAccess),
             crate::app_command::RequestMeta::default(),

@@ -13,13 +13,14 @@ use windows::Win32::Foundation::{FILETIME, HANDLE, STATUS_ACCESS_DENIED};
 #[cfg(windows)]
 use windows::Win32::System::Threading::{
     ABOVE_NORMAL_PRIORITY_CLASS, BELOW_NORMAL_PRIORITY_CLASS, GetCurrentProcessId,
-    GetPriorityClass, GetProcessTimes, HIGH_PRIORITY_CLASS, IDLE_PRIORITY_CLASS, IsProcessCritical,
-    MEMORY_PRIORITY, MEMORY_PRIORITY_INFORMATION, NORMAL_PRIORITY_CLASS, OpenProcess,
-    PROCESS_ACCESS_RIGHTS, PROCESS_CREATION_FLAGS, PROCESS_POWER_THROTTLING_CURRENT_VERSION,
-    PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_STATE,
-    PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION, PROCESS_SUSPEND_RESUME,
-    PROCESS_SYNCHRONIZE, PROCESS_TERMINATE, ProcessMemoryPriority, ProcessPowerThrottling,
-    REALTIME_PRIORITY_CLASS, SetPriorityClass, SetProcessInformation, TerminateProcess,
+    GetPriorityClass, GetProcessDefaultCpuSets, GetProcessTimes, HIGH_PRIORITY_CLASS,
+    IDLE_PRIORITY_CLASS, IsProcessCritical, MEMORY_PRIORITY, MEMORY_PRIORITY_INFORMATION,
+    NORMAL_PRIORITY_CLASS, OpenProcess, PROCESS_ACCESS_RIGHTS, PROCESS_CREATION_FLAGS,
+    PROCESS_POWER_THROTTLING_CURRENT_VERSION, PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+    PROCESS_POWER_THROTTLING_STATE, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
+    PROCESS_SET_LIMITED_INFORMATION, PROCESS_SUSPEND_RESUME, PROCESS_SYNCHRONIZE,
+    PROCESS_TERMINATE, ProcessMemoryPriority, ProcessPowerThrottling, REALTIME_PRIORITY_CLASS,
+    SetPriorityClass, SetProcessDefaultCpuSets, SetProcessInformation, TerminateProcess,
     WaitForSingleObject,
 };
 
@@ -354,6 +355,44 @@ pub fn set_efficiency_mode(
         unsafe { SetPriorityClass(handle.0, NORMAL_PRIORITY_CLASS) }?;
     }
     Ok(())
+}
+
+/// Applies `cpu_set_ids` as the process's default CPU Sets (`SetProcessDefaultCpuSets`).
+/// An empty slice clears the restriction and restores Windows' default scheduling.
+#[cfg(windows)]
+pub fn set_cpu_sets(
+    pid: u32,
+    create_time: ProcessBirthMs,
+    cpu_set_ids: &[u32],
+) -> Result<(), ActionError> {
+    if pid == 0 || pid == 4 {
+        return Err(ActionError::Refused);
+    }
+    let policy = InstancePolicy::from_birth(create_time)?;
+    let handle = open_with_policy(pid, policy, PROCESS_SET_LIMITED_INFORMATION)?;
+    let arg = (!cpu_set_ids.is_empty()).then_some(cpu_set_ids);
+    unsafe { SetProcessDefaultCpuSets(handle.0, arg) }.ok()?;
+    Ok(())
+}
+
+/// Reads the process's current default CPU Set IDs (`GetProcessDefaultCpuSets`).
+/// Empty means no process-level CPU Set restriction is active.
+#[cfg(windows)]
+pub fn get_cpu_sets(pid: u32, create_time: ProcessBirthMs) -> Result<Vec<u32>, ActionError> {
+    if pid == 0 || pid == 4 {
+        return Ok(Vec::new());
+    }
+    let policy = InstancePolicy::from_birth(create_time)?;
+    let handle = open_with_policy(pid, policy, PROCESS_QUERY_LIMITED_INFORMATION)?;
+    let mut required = 0u32;
+    let _ = unsafe { GetProcessDefaultCpuSets(handle.0, None, &mut required) };
+    if required == 0 || required > 1024 {
+        return Ok(Vec::new());
+    }
+    let mut ids = vec![0u32; required as usize];
+    unsafe { GetProcessDefaultCpuSets(handle.0, Some(&mut ids), &mut required) }.ok()?;
+    ids.truncate(required as usize);
+    Ok(ids)
 }
 
 /// How long a suspend or resume waits for the live thread states to show it:

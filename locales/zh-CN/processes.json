@@ -423,7 +423,8 @@
     "copyPidWhat": " PID",
     "copyColumn": "复制“{column}”",
     "columnWhat": "“{column}”",
-    "details": "详细信息"
+    "details": "详细信息",
+    "cpuSet": "CPU 集"
   },
   "tree": {
     "expandAll": "展开所有",
@@ -531,5 +532,28 @@
     "maximize": "最大化",
     "close": "关闭窗口",
     "copyTitle": "复制标题"
+  },
+  "cpuSet": {
+    "default": "默认（不限制）",
+    "x3dCcd": "3D V-Cache 核心 (CCD 0)",
+    "x3dCcdNoSmt": "3D V-Cache 核心（禁用超线程）",
+    "ccd": "CCD {index}",
+    "ccdNoSmt": "CCD {index}（禁用超线程）",
+    "performanceCores": "性能核 (P-Core)",
+    "efficiencyCores": "能效核 (E-Core)",
+    "noSmt": "禁用超线程（仅主线程）",
+    "logicalCores": "{count} 个指定核心",
+    "badge": {
+      "ccd": "CCD {index}",
+      "ccdNoSmt": "CCD {index} · -SMT",
+      "pCore": "P-Core",
+      "eCore": "E-Core",
+      "noSmt": "No SMT",
+      "custom": "{count}C",
+      "mixedShort": "CPU · {count}",
+      "singleHint": "已设置 CPU 集：{target}",
+      "groupHint": "{count}/{total} 个进程已设置 CPU 集：{target}",
+      "mixedHint": "{count}/{total} 个进程已设置不同的 CPU 集"
+    }
   }
 }

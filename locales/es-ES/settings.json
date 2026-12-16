@@ -500,6 +500,24 @@
       },
       "separator": ". ",
       "sentence": "{parts}."
+    },
+    "cpuSet": {
+      "label": "Conjuntos de CPU para {name}",
+      "keep": "Mantener conjuntos de CPU",
+      "option": "Conjuntos de CPU: {target}"
+    },
+    "scheduling": {
+      "title": "Planificación inteligente de CPU",
+      "desc": "Mueve automáticamente procesos en segundo plano con alto uso de CPU al CCD secundario o núcleos E y los restaura al salir del juego.",
+      "statusActive": "Planificación de juego activa ({games}); {count} procesos en segundo plano movidos.",
+      "statusStandby": "Esperando un juego con regla de CPU; descarga en espera.",
+      "statusAlways": "Descarga en segundo plano activa; {count} procesos movidos.",
+      "onlyWhenGame": "Solo descargar mientras haya una regla de juego activa",
+      "threshold": "Umbral de uso alto de CPU",
+      "thresholdOption": "CPU ≥ {percent}%",
+      "target": "Destino de descarga",
+      "targetAuto": "Automático (CCD secundario / E-Core)",
+      "restore": "Restaurar conjuntos de CPU predeterminados al cerrar el juego"
     }
   },
   "update": {

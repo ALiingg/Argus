@@ -98,6 +98,7 @@ pub fn execute(operation: Operation, context: &Context, client_pid: u32) -> Repl
             create_time,
             priority,
             efficiency,
+            cpu_sets,
         } => rules::apply_rule(
             &ProcessRule {
                 id: String::new(),
@@ -105,10 +106,17 @@ pub fn execute(operation: Operation, context: &Context, client_pid: u32) -> Repl
                 enabled: true,
                 priority,
                 efficiency,
+                cpu_set: None,
             },
             pid,
             create_time,
+            cpu_sets.as_deref(),
         ),
+        Operation::CpuSets {
+            pid,
+            create_time,
+            cpu_set_ids,
+        } => actions::set_cpu_sets(pid, create_time, &cpu_set_ids),
         Operation::Ping => {
             return Reply::Pong {
                 version: crate::VERSION.into(),

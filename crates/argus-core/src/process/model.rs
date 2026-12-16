@@ -101,6 +101,13 @@ pub struct ProcessRow {
     /// None when the process can't be queried.
     pub io_priority: Option<super::priority::IoPriority>,
     pub memory_priority: Option<super::priority::MemoryPriority>,
+    /// Default CPU Set IDs assigned to the process (`GetProcessDefaultCpuSets`),
+    /// empty when unrestricted.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cpu_sets: Vec<u32>,
+    /// Compact CPU Set preset badge matched against the host `CpuInfo`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cpu_set_badge: Option<crate::hardware::CpuSetBadge>,
     /// Owns a taskbar window, which puts it under "Apps" (see `app_windows`).
     pub app_window: bool,
     /// A Windows component by its location and version information: what
@@ -193,6 +200,8 @@ impl Clone for ProcessRow {
             efficiency: self.efficiency,
             io_priority: self.io_priority,
             memory_priority: self.memory_priority,
+            cpu_sets: self.cpu_sets.clone(),
+            cpu_set_badge: self.cpu_set_badge,
             app_window: self.app_window,
             windows_process: self.windows_process,
             windows_core: self.windows_core,
@@ -261,6 +270,8 @@ impl Clone for ProcessRow {
             efficiency,
             io_priority,
             memory_priority,
+            cpu_sets,
+            cpu_set_badge,
             app_window,
             windows_process,
             windows_core,
@@ -319,6 +330,8 @@ impl Clone for ProcessRow {
         self.efficiency = *efficiency;
         self.io_priority = *io_priority;
         self.memory_priority = *memory_priority;
+        self.cpu_sets.clone_from(cpu_sets);
+        self.cpu_set_badge = *cpu_set_badge;
         self.app_window = *app_window;
         self.windows_process = *windows_process;
         self.windows_core = *windows_core;
@@ -399,6 +412,8 @@ struct ProcessRowWire {
     efficiency: bool,
     io_priority: Option<super::priority::IoPriority>,
     memory_priority: Option<super::priority::MemoryPriority>,
+    cpu_sets: Vec<u32>,
+    cpu_set_badge: Option<crate::hardware::CpuSetBadge>,
     app_window: bool,
     windows_process: bool,
     windows_core: bool,
@@ -543,6 +558,8 @@ impl<'de> Deserialize<'de> for ProcessRow {
             efficiency: w.efficiency,
             io_priority: w.io_priority,
             memory_priority: w.memory_priority,
+            cpu_sets: w.cpu_sets,
+            cpu_set_badge: w.cpu_set_badge,
             app_window: w.app_window,
             windows_process: w.windows_process,
             windows_core: w.windows_core,
@@ -810,6 +827,11 @@ mod tests {
             efficiency: true,
             io_priority: Some(IoPriority::Low),
             memory_priority: Some(MemoryPriority::BelowNormal),
+            cpu_sets: vec![256, 258],
+            cpu_set_badge: Some(crate::hardware::CpuSetBadge::X3dCcd {
+                index: 0,
+                no_smt: false,
+            }),
             app_window: true,
             windows_process: true,
             windows_core: true,

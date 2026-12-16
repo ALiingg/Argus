@@ -439,7 +439,8 @@
     "copyPidWhat": "PID",
     "copyColumn": "Copiar “{column}”",
     "columnWhat": "“{column}”",
-    "details": "Detalhes"
+    "details": "Detalhes",
+    "cpuSet": "Conjuntos de CPU"
   },
   "tree": {
     "expandAll": "Expandir tudo",
@@ -563,5 +564,28 @@
     "maximize": "Maximizar",
     "close": "Fechar janela",
     "copyTitle": "Copiar título"
+  },
+  "cpuSet": {
+    "default": "Padrão (Sem restrição)",
+    "x3dCcd": "Núcleos 3D V-Cache (CCD 0)",
+    "x3dCcdNoSmt": "Núcleos 3D V-Cache (Sem SMT)",
+    "ccd": "CCD {index}",
+    "ccdNoSmt": "CCD {index} (Sem SMT)",
+    "performanceCores": "Núcleos de Desempenho (P-Core)",
+    "efficiencyCores": "Núcleos de Eficiência (E-Core)",
+    "noSmt": "Sem SMT (Threads principais)",
+    "logicalCores": "{count} núcleos lógicos",
+    "badge": {
+      "ccd": "CCD {index}",
+      "ccdNoSmt": "CCD {index} · -SMT",
+      "pCore": "P-Core",
+      "eCore": "E-Core",
+      "noSmt": "No SMT",
+      "custom": "{count}C",
+      "mixedShort": "CPU · {count}",
+      "singleHint": "Conjuntos de CPU: {target}",
+      "groupHint": "{count}/{total} processos com conjuntos de CPU: {target}",
+      "mixedHint": "{count}/{total} processos com conjuntos de CPU diferentes"
+    }
   }
 }

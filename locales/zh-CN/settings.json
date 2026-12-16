@@ -472,6 +472,24 @@
       "failed": "{count} 个未能应用，请检查特权服务状态后重新保存规则",
       "separator": "，",
       "sentence": "{parts}。"
+    },
+    "cpuSet": {
+      "label": "{name} 的 CPU 集",
+      "keep": "不限制 CPU 集",
+      "option": "CPU 集：{target}"
+    },
+    "scheduling": {
+      "title": "CPU 智能调度",
+      "desc": "自动将高占用后台进程分流至副 CCD 或能效核，并在游戏退出后恢复默认调度。",
+      "statusActive": "游戏调度已激活（{games}），已分流 {count} 个高占用后台进程。",
+      "statusStandby": "等待已配置核心规则的游戏启动；当前未激活后台分流。",
+      "statusAlways": "后台自动分流已启用，当前已分流 {count} 个高占用进程。",
+      "onlyWhenGame": "仅在游戏规则运行时启用分流",
+      "threshold": "后台高占用分流阈值",
+      "thresholdOption": "CPU ≥ {percent}%",
+      "target": "后台分流目标",
+      "targetAuto": "自动（副 CCD / 能效核）",
+      "restore": "游戏退出后恢复默认 CPU 集"
     }
   },
   "update": {

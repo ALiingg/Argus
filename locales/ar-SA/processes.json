@@ -451,7 +451,8 @@
     "copyPidWhat": "PID",
     "copyColumn": "نسخ «{column}»",
     "columnWhat": "«{column}»",
-    "details": "التفاصيل"
+    "details": "التفاصيل",
+    "cpuSet": "مجموعات CPU"
   },
   "tree": {
     "expandAll": "توسيع الكل",
@@ -587,5 +588,28 @@
     "maximize": "تكبير",
     "close": "إغلاق النافذة",
     "copyTitle": "نسخ العنوان"
+  },
+  "cpuSet": {
+    "default": "افتراضي (غير مقيد)",
+    "x3dCcd": "أنوية 3D V-Cache (CCD 0)",
+    "x3dCcdNoSmt": "أنوية 3D V-Cache (بدون SMT)",
+    "ccd": "CCD {index}",
+    "ccdNoSmt": "CCD {index} (بدون SMT)",
+    "performanceCores": "أنوية الأداء (P-Core)",
+    "efficiencyCores": "أنوية الكفاءة (E-Core)",
+    "noSmt": "بدون SMT (الخيوط الأساسية فقط)",
+    "logicalCores": "{count} أنوية منطقية",
+    "badge": {
+      "ccd": "CCD {index}",
+      "ccdNoSmt": "CCD {index} · -SMT",
+      "pCore": "P-Core",
+      "eCore": "E-Core",
+      "noSmt": "No SMT",
+      "custom": "{count}C",
+      "mixedShort": "CPU · {count}",
+      "singleHint": "مجموعات CPU:‏ {target}",
+      "groupHint": "{count}/{total} عمليات لها مجموعات CPU:‏ {target}",
+      "mixedHint": "{count}/{total} عمليات لها مجموعات CPU مختلفة"
+    }
   }
 }

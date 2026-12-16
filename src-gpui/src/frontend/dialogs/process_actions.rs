@@ -92,11 +92,16 @@ impl Desktop {
             "priority" => "set_priority",
             "ioPriority" => "set_io_priority",
             "memoryPriority" => "set_memory_priority",
+            "cpuSet" => "set_cpu_sets",
             "suspend" => "set_suspended",
             _ => "set_efficiency_mode",
         };
         let on = args.get("on").and_then(Value::as_bool);
-        let priority = (!args["priority"].is_null()).then(|| args["priority"].clone());
+        let priority = if kind == "cpuSet" {
+            (!args["cpuSetIds"].is_null()).then(|| args["cpuSetIds"].clone())
+        } else {
+            (!args["priority"].is_null()).then(|| args["priority"].clone())
+        };
         let Ok(operation) = crate::app_command::BatchOperation::from_name(
             command_name,
             priority.as_ref(),
@@ -116,6 +121,17 @@ impl Desktop {
             create_time: member["createTime"].as_i64().unwrap_or(0),
         })
         .collect::<Vec<_>>();
+        let cpu_set_label = text(args, "cpuSetLabel").to_owned();
+        let cpu_set_reset = kind == "cpuSet"
+            && args
+                .get("cpuSetIds")
+                .and_then(Value::as_array)
+                .is_some_and(Vec::is_empty);
+        let batch_priority = if kind == "cpuSet" {
+            Some(json!({ "label": cpu_set_label, "reset": cpu_set_reset }))
+        } else {
+            priority
+        };
         if self.options.fixture.is_some() {
             return;
         }
@@ -124,7 +140,7 @@ impl Desktop {
                 kind: kind.to_owned(),
                 operation,
                 name,
-                priority,
+                priority: batch_priority,
                 on,
                 picked: args["picked"].as_u64(),
                 targets,
@@ -346,6 +362,65 @@ impl Desktop {
                     )
                 }
             }
+            "cpuSet" => {
+                let target_label = batch
+                    .priority
+                    .as_ref()
+                    .and_then(|v| v.get("label"))
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                let is_reset = batch
+                    .priority
+                    .as_ref()
+                    .and_then(|v| v.get("reset"))
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
+                if failed.len() == total {
+                    (
+                        ToastKind::Error,
+                        argus_core::i18n::format(
+                            &format!("{scope}.cpuSet.failed"),
+                            &[("name", &name), ("error", &first_error)],
+                        ),
+                        5000,
+                    )
+                } else if !failed.is_empty() {
+                    (
+                        ToastKind::Error,
+                        argus_core::i18n::format(
+                            "actions.cpuSet.partial",
+                            &[
+                                ("count", &(total - failed.len())),
+                                ("failed", &failed.len()),
+                                ("error", &first_error),
+                            ],
+                        ),
+                        5000,
+                    )
+                } else if is_reset {
+                    (
+                        ToastKind::Success,
+                        argus_core::i18n::format(
+                            &format!("{scope}.cpuSet.reset"),
+                            &[("name", &name), ("count", &total)],
+                        ),
+                        2500,
+                    )
+                } else {
+                    (
+                        ToastKind::Success,
+                        argus_core::i18n::format(
+                            &format!("{scope}.cpuSet.done"),
+                            &[
+                                ("name", &name),
+                                ("count", &total),
+                                ("target", &target_label),
+                            ],
+                        ),
+                        2500,
+                    )
+                }
+            }
             _ => {
                 // Efficiency mode and suspension: on or off, with the same three outcomes.
                 let action = if kind == "suspend" {
@@ -480,6 +555,7 @@ impl Desktop {
                 } else {
                     None
                 },
+                cpu_set: None,
             };
             // Shown once saved; a rule the program has by then is shown
             // instead.

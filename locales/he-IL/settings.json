@@ -500,6 +500,24 @@
       },
       "separator": ". ",
       "sentence": "{parts}."
+    },
+    "cpuSet": {
+      "label": "קבוצות CPU עבור {name}",
+      "keep": "שמור קבוצות CPU",
+      "option": "קבוצות CPU: {target}"
+    },
+    "scheduling": {
+      "title": "תזמון CPU חכם",
+      "desc": "העברה אוטומטית של תהליכי רקע עם עומס CPU גבוה ל-CCD המשני או לליבות יעילות, ושחזורם ביציאה ממשחק.",
+      "statusActive": "תזמון משחק פעיל ({games}); הועברו {count} תהליכי רקע.",
+      "statusStandby": "ממתין למשחק עם כלל CPU; העברת הרקע בהמתנה.",
+      "statusAlways": "העברת רקע פעילה; הועברו {count} תהליכים עמוסים.",
+      "onlyWhenGame": "העבר רק כאשר כלל משחק פעיל",
+      "threshold": "סף עומס CPU גבוה",
+      "thresholdOption": "CPU ≥ {percent}%",
+      "target": "יעד העברה",
+      "targetAuto": "אוטומטי (CCD משני / ליבות E)",
+      "restore": "שחזר קבוצות CPU ברירת מחדל לאחר יציאה ממשחק"
     }
   },
   "update": {

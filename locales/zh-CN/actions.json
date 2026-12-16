@@ -191,6 +191,11 @@
         "failed": "无法为所选进程关闭效率模式。{error}",
         "done": "已为 {count} 个进程关闭效率模式。"
       }
+    },
+    "cpuSet": {
+      "failed": "无法更改所选进程的 CPU 集。{error}",
+      "done": "已将 {count} 个进程的 CPU 集设为“{target}”。",
+      "reset": "已将 {count} 个进程的 CPU 集恢复为默认。"
     }
   },
   "window": {
@@ -201,6 +206,19 @@
       "windowRejected": "目标窗口拒绝了此操作。",
       "notFound": "窗口已关闭或进程已退出。",
       "refused": "Argus 不允许操作该窗口。"
+    }
+  },
+  "cpuSet": {
+    "failed": "无法更改 {name} 的 CPU 集。{error}",
+    "partial": "已更改 {count} 个进程的 CPU 集，{failed} 个未能更改：{error}",
+    "done": "已将 {name} 的 CPU 集设为“{target}”。",
+    "reset": "已将 {name} 的 CPU 集恢复为默认。",
+    "error": {
+      "accessDenied": "没有权限。请在设置中启用特权服务，或以管理员身份运行 Argus；受保护的进程仍可能无法更改。",
+      "accessDeniedPrivileged": "即使以管理员权限执行，Windows 仍拒绝了此项更改。该进程可能受系统或安全软件保护。",
+      "refused": "Argus 不允许对该进程执行此项更改。",
+      "serviceOutdated": "没有权限。特权服务版本不兼容，请更新服务后重试。",
+      "notFound": "{name} 已经退出。"
     }
   }
 }

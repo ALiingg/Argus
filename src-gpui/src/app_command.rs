@@ -24,7 +24,7 @@ use argus_core::details::ProcessDetails;
 use argus_core::filelock::LockReport;
 use argus_core::hardware::disk_details::DiskDetails;
 use argus_core::history;
-use argus_core::rules::{ProcessRule, RuleStats};
+use argus_core::rules::{CpuSchedulingPolicy, ProcessRule, RuleStats, SchedulingStatus};
 use argus_core::services::{ServiceAction, ServiceInfo, StartType};
 use argus_core::startup::StartupItem;
 use argus_core::watch::{WatchAction, WatchView};
@@ -404,6 +404,7 @@ pub enum BatchOperation {
     SetIoPriority(IoPriority),
     SetMemoryPriority(MemoryPriority),
     SetSuspended(bool),
+    SetCpuSets(Vec<u32>),
 }
 
 impl BatchOperation {
@@ -416,6 +417,7 @@ impl BatchOperation {
             Self::SetIoPriority(_) => "set_io_priority",
             Self::SetMemoryPriority(_) => "set_memory_priority",
             Self::SetSuspended(_) => "set_suspended",
+            Self::SetCpuSets(_) => "set_cpu_sets",
         }
     }
 
@@ -442,6 +444,11 @@ impl BatchOperation {
                     .map_err(|_| invalid())
             }
             "set_suspended" => Ok(Self::SetSuspended(on.unwrap_or(false))),
+            "set_cpu_sets" => serde_json::from_value::<Vec<u32>>(
+                priority.cloned().unwrap_or_else(|| Value::Array(Vec::new())),
+            )
+            .map(Self::SetCpuSets)
+            .map_err(|_| invalid()),
             _ => Err(invalid()),
         }
     }
@@ -675,7 +682,11 @@ pub enum AppCommand {
     SetRules {
         rules: Vec<ProcessRule>,
     },
+    SetCpuScheduling {
+        policy: CpuSchedulingPolicy,
+    },
     RuleStats,
+    SchedulingStatus,
     HistoryRange,
     HistoryPoints {
         from: i64,
@@ -909,6 +920,7 @@ pub enum AppReply {
     AdministratorStatus(argus_service::admin::Status),
     AiAccessStatus(argus_app::automation::AccessStatus),
     RuleStats(HashMap<String, RuleStats>),
+    SchedulingStatus(SchedulingStatus),
     HistoryRange(Option<(i64, i64)>),
     Series(history::HistorySeries),
     HistoryEvents(history::HistoryEvents),
@@ -959,6 +971,9 @@ impl AppReply {
                 serde_json::to_value(v).expect("serializable AI access status")
             }
             Self::RuleStats(v) => serde_json::to_value(v).expect("serializable rule stats"),
+            Self::SchedulingStatus(v) => {
+                serde_json::to_value(v).expect("serializable scheduling status")
+            }
             Self::HistoryRange(v) => serde_json::to_value(v).expect("serializable history range"),
             Self::Series(v) => serde_json::to_value(v).expect("serializable history series"),
             Self::HistoryEvents(v) => serde_json::to_value(v).expect("serializable history events"),
@@ -1045,6 +1060,7 @@ impl AppReply {
             | "resume_hotkey"
             | "set_autostart"
             | "set_rules"
+            | "set_cpu_scheduling"
             | "set_history_enabled"
             | "set_history_options"
             | "history_move"
@@ -1111,6 +1127,9 @@ impl AppReply {
             "rule_stats" => serde_json::from_value(value)
                 .map(Self::RuleStats)
                 .map_err(|_| decode_err()),
+            "scheduling_status" => serde_json::from_value(value)
+                .map(Self::SchedulingStatus)
+                .map_err(|_| decode_err()),
             "history_usage" => serde_json::from_value(value)
                 .map(Self::HistoryUsage)
                 .map_err(|_| decode_err()),
@@ -1176,7 +1195,9 @@ impl AppCommand {
             Self::ResumeHotkey => "resume_hotkey",
             Self::SetAutostart { .. } => "set_autostart",
             Self::SetRules { .. } => "set_rules",
+            Self::SetCpuScheduling { .. } => "set_cpu_scheduling",
             Self::RuleStats => "rule_stats",
+            Self::SchedulingStatus => "scheduling_status",
             Self::HistoryRange => "history_range",
             Self::HistoryPoints { .. } => "history_points",
             Self::HistoryEvents { .. } => "history_events",
@@ -1431,6 +1452,7 @@ impl AppCommand {
                 | Self::AiAccessStatus
                 | Self::UpdateStatus
                 | Self::RuleStats
+                | Self::SchedulingStatus
         )
     }
 
@@ -2014,6 +2036,18 @@ mod tests {
         assert!(matches!(
             AppReply::from_resolve("rule_stats", json!({"game.exe": {"applied": 2}})),
             Ok(AppReply::RuleStats(stats)) if stats["game.exe"].applied == 2 && stats["game.exe"].denied == 0
+        ));
+        assert!(matches!(
+            AppReply::from_resolve(
+                "scheduling_status",
+                json!({"activeGames": ["Tarkov.exe"], "offloadedCount": 3})
+            ),
+            Ok(AppReply::SchedulingStatus(status))
+                if status.active_games == vec!["Tarkov.exe"] && status.offloaded_count == 3
+        ));
+        assert!(matches!(
+            super::BatchOperation::from_name("set_cpu_sets", Some(&json!([256, 258])), None, false),
+            Ok(super::BatchOperation::SetCpuSets(ids)) if ids == vec![256, 258]
         ));
         assert!(matches!(
             AppReply::from_resolve("history_usage", json!({"bytes": 4096, "custom": true})),

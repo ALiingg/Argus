@@ -423,7 +423,8 @@
     "copyPidWhat": "PID",
     "copyColumn": "‘{column}’ 복사",
     "columnWhat": "‘{column}’",
-    "details": "세부 정보"
+    "details": "세부 정보",
+    "cpuSet": "CPU 세트"
   },
   "tree": {
     "expandAll": "모두 펼치기",
@@ -531,5 +532,28 @@
     "maximize": "최대화",
     "close": "창 닫기",
     "copyTitle": "제목 복사"
+  },
+  "cpuSet": {
+    "default": "기본값(제한 없음)",
+    "x3dCcd": "3D V-Cache 코어 (CCD 0)",
+    "x3dCcdNoSmt": "3D V-Cache 코어 (SMT 비활성화)",
+    "ccd": "CCD {index}",
+    "ccdNoSmt": "CCD {index} (SMT 비활성화)",
+    "performanceCores": "성능 코어 (P-Core)",
+    "efficiencyCores": "효율 코어 (E-Core)",
+    "noSmt": "SMT 비활성화(주 스레드만)",
+    "logicalCores": "논리 코어 {count}개",
+    "badge": {
+      "ccd": "CCD {index}",
+      "ccdNoSmt": "CCD {index} · -SMT",
+      "pCore": "P-Core",
+      "eCore": "E-Core",
+      "noSmt": "No SMT",
+      "custom": "{count}C",
+      "mixedShort": "CPU · {count}",
+      "singleHint": "CPU 세트: {target}",
+      "groupHint": "{count}/{total}개 프로세스에 CPU 세트 적용됨: {target}",
+      "mixedHint": "{count}/{total}개 프로세스에 서로 다른 CPU 세트 적용됨"
+    }
   }
 }

@@ -19,7 +19,7 @@ use std::time::Duration;
 
 use argus_core::history::{HistoryDetail, HistoryLimit, HistoryOptions, RecordGroups, Recording};
 use argus_core::i18n::Locale;
-use argus_core::rules::ProcessRule;
+use argus_core::rules::{CpuSchedulingPolicy, ProcessRule};
 pub use graphics::{GraphicsAdapter, SelectedAdapter, adapter_ordinals};
 pub use monitors::{DesktopMonitorPatch, TaskbarMonitorPatch, ThresholdsPatch};
 use serde::{Deserialize, Serialize};
@@ -259,8 +259,10 @@ pub struct Settings {
     pub hotkey: String,
     /// Whether `hotkey` is registered; turning it off keeps the combination.
     pub hotkey_enabled: bool,
-    /// Priority and efficiency mode rules, applied as programs start.
+    /// Priority, efficiency mode, and CPU Set rules, applied as programs start.
     pub rules: Vec<ProcessRule>,
+    /// Global CPU Set scheduling policy (game boost & high-CPU background offload).
+    pub cpu_scheduling: CpuSchedulingPolicy,
     /// Record history for the history page.
     pub history: bool,
     pub history_keep_days: Option<u32>,
@@ -316,6 +318,7 @@ impl Default for Settings {
             hotkey: DEFAULT_HOTKEY.into(),
             hotkey_enabled: true,
             rules: Vec::new(),
+            cpu_scheduling: CpuSchedulingPolicy::default(),
             history: true,
             history_keep_days: HistoryLimit::default().days,
             history_keep_bytes: HistoryLimit::default().bytes,

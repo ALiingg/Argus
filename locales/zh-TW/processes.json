@@ -406,7 +406,8 @@
     "copyPidWhat": " PID",
     "copyColumn": "複製「{column}」",
     "columnWhat": "「{column}」",
-    "details": "詳細資料"
+    "details": "詳細資料",
+    "cpuSet": "CPU 集"
   },
   "tree": {
     "expandAll": "全部展開",
@@ -531,5 +532,28 @@
     "maximize": "最大化",
     "close": "關閉視窗",
     "copyTitle": "複製標題"
+  },
+  "cpuSet": {
+    "default": "預設（不限制）",
+    "x3dCcd": "3D V-Cache 核心 (CCD 0)",
+    "x3dCcdNoSmt": "3D V-Cache 核心（停用超執行緒）",
+    "ccd": "CCD {index}",
+    "ccdNoSmt": "CCD {index}（停用超執行緒）",
+    "performanceCores": "效能核心 (P-Core)",
+    "efficiencyCores": "效率核心 (E-Core)",
+    "noSmt": "停用超執行緒（僅主執行緒）",
+    "logicalCores": "{count} 個指定核心",
+    "badge": {
+      "ccd": "CCD {index}",
+      "ccdNoSmt": "CCD {index} · -SMT",
+      "pCore": "P-Core",
+      "eCore": "E-Core",
+      "noSmt": "No SMT",
+      "custom": "{count}C",
+      "mixedShort": "CPU · {count}",
+      "singleHint": "已設定 CPU 集：{target}",
+      "groupHint": "{count}/{total} 個處理程序已設定 CPU 集：{target}",
+      "mixedHint": "{count}/{total} 個處理程序已設定不同的 CPU 集"
+    }
   }
 }

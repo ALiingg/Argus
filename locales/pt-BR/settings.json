@@ -500,6 +500,24 @@
       },
       "separator": ". ",
       "sentence": "{parts}."
+    },
+    "cpuSet": {
+      "label": "Conjuntos de CPU para {name}",
+      "keep": "Manter conjuntos de CPU",
+      "option": "Conjuntos de CPU: {target}"
+    },
+    "scheduling": {
+      "title": "Agendamento Inteligente de CPU",
+      "desc": "Desvia automaticamente processos em segundo plano com alto uso de CPU para o CCD secundário ou núcleos E e restaura ao sair do jogo.",
+      "statusActive": "Agendamento de jogo ativo ({games}); {count} processos em segundo plano desviados.",
+      "statusStandby": "Aguardando um jogo com regra de CPU; desvio em espera.",
+      "statusAlways": "Desvio em segundo plano ativo; {count} processos desviados.",
+      "onlyWhenGame": "Desviar apenas enquanto uma regra de jogo estiver rodando",
+      "threshold": "Limite de alto uso de CPU",
+      "thresholdOption": "CPU ≥ {percent}%",
+      "target": "Destino do desvio",
+      "targetAuto": "Automático (CCD secundário / E-Cores)",
+      "restore": "Restaurar conjuntos de CPU padrão após sair do jogo"
     }
   },
   "update": {

@@ -443,7 +443,8 @@
     "copyPidWhat": "PID",
     "copyColumn": "Копировать «{column}»",
     "columnWhat": "«{column}»",
-    "details": "Сведения"
+    "details": "Сведения",
+    "cpuSet": "Наборы CPU"
   },
   "tree": {
     "expandAll": "Развернуть всё",
@@ -571,5 +572,28 @@
     "maximize": "Развернуть",
     "close": "Закрыть окно",
     "copyTitle": "Копировать заголовок"
+  },
+  "cpuSet": {
+    "default": "По умолчанию (без ограничений)",
+    "x3dCcd": "Ядра 3D V-Cache (CCD 0)",
+    "x3dCcdNoSmt": "Ядра 3D V-Cache (без SMT)",
+    "ccd": "CCD {index}",
+    "ccdNoSmt": "CCD {index} (без SMT)",
+    "performanceCores": "Производительные ядра (P-Core)",
+    "efficiencyCores": "Энергоэффективные ядра (E-Core)",
+    "noSmt": "Без SMT (только основные потоки)",
+    "logicalCores": "{count} логических ядер",
+    "badge": {
+      "ccd": "CCD {index}",
+      "ccdNoSmt": "CCD {index} · -SMT",
+      "pCore": "P-Core",
+      "eCore": "E-Core",
+      "noSmt": "No SMT",
+      "custom": "{count}C",
+      "mixedShort": "CPU · {count}",
+      "singleHint": "Наборы CPU: {target}",
+      "groupHint": "{count}/{total} процессов с набором CPU: {target}",
+      "mixedHint": "{count}/{total} процессов с разными наборами CPU"
+    }
   }
 }

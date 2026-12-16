@@ -443,7 +443,8 @@
     "copyPidWhat": "PID",
     "copyColumn": "Копіювати «{column}»",
     "columnWhat": "«{column}»",
-    "details": "Докладні відомості"
+    "details": "Докладні відомості",
+    "cpuSet": "Набори CPU"
   },
   "tree": {
     "expandAll": "Розгорнути все",
@@ -571,5 +572,28 @@
     "maximize": "Розгорнути",
     "close": "Закрити вікно",
     "copyTitle": "Копіювати заголовок"
+  },
+  "cpuSet": {
+    "default": "Типово (без обмежень)",
+    "x3dCcd": "Ядра 3D V-Cache (CCD 0)",
+    "x3dCcdNoSmt": "Ядра 3D V-Cache (без SMT)",
+    "ccd": "CCD {index}",
+    "ccdNoSmt": "CCD {index} (без SMT)",
+    "performanceCores": "Продуктивні ядра (P-Core)",
+    "efficiencyCores": "Енергоефективні ядра (E-Core)",
+    "noSmt": "Без SMT (лише основні потоки)",
+    "logicalCores": "{count} логічних ядер",
+    "badge": {
+      "ccd": "CCD {index}",
+      "ccdNoSmt": "CCD {index} · -SMT",
+      "pCore": "P-Core",
+      "eCore": "E-Core",
+      "noSmt": "No SMT",
+      "custom": "{count}C",
+      "mixedShort": "CPU · {count}",
+      "singleHint": "Набори CPU: {target}",
+      "groupHint": "{count}/{total} процесів із набором CPU: {target}",
+      "mixedHint": "{count}/{total} процесів із різними наборами CPU"
+    }
   }
 }

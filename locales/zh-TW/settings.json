@@ -450,6 +450,24 @@
       "failed": "{count} 個未能套用，請檢查特殊權限服務狀態後重新儲存規則",
       "separator": "，",
       "sentence": "{parts}。"
+    },
+    "cpuSet": {
+      "label": "{name} 的 CPU 集",
+      "keep": "不限制 CPU 集",
+      "option": "CPU 集：{target}"
+    },
+    "scheduling": {
+      "title": "CPU 智慧排程",
+      "desc": "自動將高負載背景處理程序分流至副 CCD 或效率核心，並在遊戲結束後還原預設排程。",
+      "statusActive": "遊戲排程已啟用（{games}），已分流 {count} 個高負載背景處理程序。",
+      "statusStandby": "等待已設定核心規則的遊戲啟動；目前未啟用背景分流。",
+      "statusAlways": "背景自動分流已啟用，目前已分流 {count} 個高負載處理程序。",
+      "onlyWhenGame": "僅在遊戲規則執行時啟用分流",
+      "threshold": "背景高負載分流閾值",
+      "thresholdOption": "CPU ≥ {percent}%",
+      "target": "背景分流目標",
+      "targetAuto": "自動（副 CCD / 效率核心）",
+      "restore": "遊戲結束後還原預設 CPU 集"
     }
   },
   "update": {

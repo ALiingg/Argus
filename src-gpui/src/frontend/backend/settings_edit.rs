@@ -13,7 +13,7 @@
 use std::collections::VecDeque;
 use std::time::Duration;
 
-use argus_core::rules::ProcessRule;
+use argus_core::rules::{CpuSchedulingPolicy, ProcessRule};
 
 use crate::app_command::{AppCommand, RequestMeta};
 use crate::settings::{Settings, UpdateChannel, UpdateRoute};
@@ -198,6 +198,17 @@ pub(in crate::frontend) fn rules(
     })
 }
 
+/// Saves the CPU scheduling policy as `change` changes it.
+pub(in crate::frontend) fn cpu_scheduling(
+    change: impl FnOnce(&mut CpuSchedulingPolicy) + 'static,
+) -> SettingsEdit {
+    Box::new(move |held: &Settings| {
+        let mut policy = held.cpu_scheduling.clone();
+        change(&mut policy);
+        Ok(AppCommand::SetCpuScheduling { policy })
+    })
+}
+
 /// The rule in `rules` for the program `name`, as the rules engine matches
 /// names.
 pub(in crate::frontend) fn rule_for<'a>(
@@ -306,6 +317,7 @@ mod tests {
             enabled: true,
             priority: None,
             efficiency: Some(true),
+            cpu_set: None,
         }
     }
 

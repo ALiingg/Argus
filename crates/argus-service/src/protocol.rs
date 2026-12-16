@@ -29,6 +29,13 @@ pub enum Operation {
         create_time: ProcessBirthMs,
         priority: Option<Priority>,
         efficiency: Option<bool>,
+        #[serde(default)]
+        cpu_sets: Option<Vec<u32>>,
+    },
+    CpuSets {
+        pid: u32,
+        create_time: ProcessBirthMs,
+        cpu_set_ids: Vec<u32>,
     },
     Terminate {
         pid: u32,
@@ -119,7 +126,7 @@ pub enum Reply {
 }
 
 /// Typed binding between a wire `Operation` and the `Reply` variant expected
-/// from the service (`PROTOCOL = 13`).
+/// from the service (`PROTOCOL = 14`).
 pub trait RpcOperation {
     type Output;
     fn into_operation(self) -> Operation;
@@ -187,6 +194,7 @@ pub(crate) struct ApplyRuleOp {
     pub create_time: ProcessBirthMs,
     pub priority: Option<Priority>,
     pub efficiency: Option<bool>,
+    pub cpu_sets: Option<Vec<u32>>,
 }
 impl RpcOperation for ApplyRuleOp {
     type Output = Result<(), ActionError>;
@@ -196,6 +204,30 @@ impl RpcOperation for ApplyRuleOp {
             create_time: self.create_time,
             priority: self.priority,
             efficiency: self.efficiency,
+            cpu_sets: self.cpu_sets,
+        }
+    }
+    fn parse_reply(reply: Reply) -> crate::util::Result<Self::Output> {
+        match reply {
+            Reply::Done => Ok(Ok(())),
+            Reply::Error(e) => Ok(Err(e)),
+            _ => Err(crate::util::INCOMPATIBLE),
+        }
+    }
+}
+
+pub(crate) struct CpuSetsOp {
+    pub pid: u32,
+    pub create_time: ProcessBirthMs,
+    pub cpu_set_ids: Vec<u32>,
+}
+impl RpcOperation for CpuSetsOp {
+    type Output = Result<(), ActionError>;
+    fn into_operation(self) -> Operation {
+        Operation::CpuSets {
+            pid: self.pid,
+            create_time: self.create_time,
+            cpu_set_ids: self.cpu_set_ids,
         }
     }
     fn parse_reply(reply: Reply) -> crate::util::Result<Self::Output> {
@@ -217,9 +249,33 @@ impl Operation {
             }
             Self::FindHandles { paths } => argus_core::handles::validate_paths(paths)?,
             Self::ApplyRule {
-                pid, create_time, ..
+                pid,
+                create_time,
+                cpu_sets,
+                ..
+            } => {
+                if *pid <= 4
+                    || *pid == std::process::id()
+                    || !matches!(create_time.birth(), BirthTime::Verified(_))
+                    || cpu_sets.as_ref().is_some_and(|ids| ids.len() > 1024)
+                {
+                    return Err(ActionError::Refused);
+                }
             }
-            | Self::Terminate { pid, create_time }
+            Self::CpuSets {
+                pid,
+                create_time,
+                cpu_set_ids,
+            } => {
+                if *pid <= 4
+                    || *pid == std::process::id()
+                    || !matches!(create_time.birth(), BirthTime::Verified(_))
+                    || cpu_set_ids.len() > 1024
+                {
+                    return Err(ActionError::Refused);
+                }
+            }
+            Self::Terminate { pid, create_time }
             | Self::Priority {
                 pid, create_time, ..
             }
@@ -595,5 +651,29 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn cpu_sets_validates_target_and_bound() {
+        let valid = Operation::CpuSets {
+            pid: 1234,
+            create_time: ProcessBirthMs::from_raw(1),
+            cpu_set_ids: vec![256, 257],
+        };
+        assert!(valid.validate().is_ok());
+
+        let too_many = Operation::CpuSets {
+            pid: 1234,
+            create_time: ProcessBirthMs::from_raw(1),
+            cpu_set_ids: vec![256; 1025],
+        };
+        assert!(matches!(too_many.validate(), Err(ActionError::Refused)));
+
+        let system_pid = Operation::CpuSets {
+            pid: 4,
+            create_time: ProcessBirthMs::from_raw(1),
+            cpu_set_ids: vec![256],
+        };
+        assert!(matches!(system_pid.validate(), Err(ActionError::Refused)));
     }
 }

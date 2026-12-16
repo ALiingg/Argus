@@ -331,6 +331,7 @@ mod tests {
             enabled: true,
             priority: None,
             efficiency: None,
+            cpu_set: None,
         }];
         let mut replacement = argus_service::taskmgr::Status::default();
         replacement.state = TaskmgrState::Conflict;

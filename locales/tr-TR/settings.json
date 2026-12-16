@@ -493,6 +493,24 @@
       },
       "separator": ". ",
       "sentence": "{parts}."
+    },
+    "cpuSet": {
+      "label": "{name} için CPU Kümeleri",
+      "keep": "CPU Kümelerini Koru",
+      "option": "CPU Kümeleri: {target}"
+    },
+    "scheduling": {
+      "title": "Akıllı CPU Zamanlaması",
+      "desc": "Yüksek CPU kullanan arka plan işlemlerini otomatik olarak ikincil CCD veya E-çekirdeklere aktarır ve oyun çıkınca geri yükler.",
+      "statusActive": "Oyun zamanlaması etkin ({games}); {count} yüksek CPU'lu arka plan işlemi aktarıldı.",
+      "statusStandby": "CPU Kümesi kuralı olan bir oyun bekleniyor; arka plan aktarımı beklemede.",
+      "statusAlways": "Arka plan aktarımı etkin; {count} yüksek CPU'lu işlem aktarıldı.",
+      "onlyWhenGame": "Yalnızca oyun kuralı çalışırken aktar",
+      "threshold": "Yüksek CPU aktarım eşiği",
+      "thresholdOption": "CPU ≥ {percent}%",
+      "target": "Aktarım hedefi",
+      "targetAuto": "Otomatik (İkincil CCD / E-Çekirdekler)",
+      "restore": "Oyun kapandıktan sonra varsayılan CPU Kümelerini geri yükle"
     }
   },
   "update": {

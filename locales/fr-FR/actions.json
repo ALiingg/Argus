@@ -287,6 +287,11 @@
           "other": "Mode d’efficacité désactivé pour {count} processus."
         }
       }
+    },
+    "cpuSet": {
+      "failed": "Impossible de modifier les jeux de CPU des processus sélectionnés. {error}",
+      "done": "Jeux de CPU définis sur « {target} » pour {count} processus.",
+      "reset": "Jeux de CPU réinitialisés par défaut pour {count} processus."
     }
   },
   "window": {
@@ -297,6 +302,19 @@
       "windowRejected": "La fenêtre a refusé l’opération.",
       "notFound": "La fenêtre a été fermée ou le processus est déjà terminé.",
       "refused": "Argus n’autorise pas le contrôle de cette fenêtre."
+    }
+  },
+  "cpuSet": {
+    "failed": "Impossible de modifier les jeux de CPU de {name}. {error}",
+    "partial": "Jeux de CPU modifiés pour {count} processus ; {failed} échec(s) : {error}",
+    "done": "Jeux de CPU de {name} définis sur « {target} ».",
+    "reset": "Jeux de CPU de {name} réinitialisés par défaut.",
+    "error": {
+      "accessDenied": "Accès refusé. Activez le service privilégié dans les paramètres ou exécutez Argus en tant qu'administrateur ; les processus protégés peuvent rester inaccessibles.",
+      "accessDeniedPrivileged": "Windows a refusé la modification, même avec les droits d’administrateur. Ce processus est peut-être protégé par Windows ou par un logiciel de sécurité.",
+      "refused": "Argus n’autorise pas cette modification pour ce processus.",
+      "serviceOutdated": "Accès refusé. La version du service privilégié est incompatible ; mettez le service à jour et réessayez.",
+      "notFound": "{name} est déjà terminé."
     }
   }
 }

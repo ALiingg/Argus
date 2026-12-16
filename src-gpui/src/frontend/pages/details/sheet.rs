@@ -324,6 +324,24 @@ impl Desktop {
                 on_off(process.efficiency, "common.on", "common.off"),
             ),
             Fact::selectable(
+                "details-cpuset",
+                label("processes.menu.cpuSet"),
+                if process.cpu_sets.is_empty() {
+                    label("processes.cpuSet.default")
+                } else if let Some(preset) = self
+                    .snapshot
+                    .as_ref()
+                    .and_then(|s| s.hardware.cpu.match_preset(&process.cpu_sets))
+                {
+                    Self::cpu_set_label(&preset)
+                } else {
+                    tr!(
+                        "processes.cpuSet.logicalCores",
+                        count = process.cpu_sets.len()
+                    )
+                },
+            ),
+            Fact::selectable(
                 "details-suspended",
                 column("suspended"),
                 on_off(

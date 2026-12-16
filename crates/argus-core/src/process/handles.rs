@@ -133,3 +133,31 @@ pub(super) fn efficiency_mode(process: HANDLE) -> bool {
     .is_ok()
         && state.ControlMask & state.StateMask & PROCESS_POWER_THROTTLING_EXECUTION_SPEED != 0
 }
+
+/// Default CPU Set IDs assigned to a process (`GetProcessDefaultCpuSets`), empty
+/// when unrestricted or unreadable. Needs `PROCESS_QUERY_LIMITED_INFORMATION`.
+#[cfg(windows)]
+pub(super) fn default_cpu_sets(process: HANDLE) -> Vec<u32> {
+    let mut required: u32 = 0;
+    let _ = unsafe {
+        windows::Win32::System::Threading::GetProcessDefaultCpuSets(process, None, &mut required)
+    };
+    if required == 0 {
+        return Vec::new();
+    }
+    let mut ids = vec![0u32; required as usize];
+    if unsafe {
+        windows::Win32::System::Threading::GetProcessDefaultCpuSets(
+            process,
+            Some(&mut ids),
+            &mut required,
+        )
+    }
+    .as_bool()
+    {
+        ids.truncate(required as usize);
+        ids
+    } else {
+        Vec::new()
+    }
+}

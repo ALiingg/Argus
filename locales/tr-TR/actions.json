@@ -263,6 +263,11 @@
           "other": "{count} işlem için Verimlilik modu kapatıldı."
         }
       }
+    },
+    "cpuSet": {
+      "failed": "Seçili işlemlerin CPU Kümeleri değiştirilemedi. {error}",
+      "done": "{count} işlemin CPU Kümeleri “{target}” olarak ayarlandı.",
+      "reset": "{count} işlemin CPU Kümeleri varsayılana sıfırlandı."
     }
   },
   "window": {
@@ -273,6 +278,19 @@
       "windowRejected": "Pencere işlemi reddetti.",
       "notFound": "Pencere kapandı veya işlem sonlandı.",
       "refused": "Argus bu pencerenin denetlenmesine izin vermiyor."
+    }
+  },
+  "cpuSet": {
+    "failed": "{name} için CPU Kümeleri değiştirilemedi. {error}",
+    "partial": "{count} işlem için CPU Kümeleri değiştirildi; {failed} işlem başarısız: {error}",
+    "done": "{name} CPU Kümeleri “{target}” olarak ayarlandı.",
+    "reset": "{name} CPU Kümeleri varsayılana sıfırlandı.",
+    "error": {
+      "accessDenied": "Erişim engellendi. Ayarlardan ayrıcalıklı hizmeti açın veya Argus'u yönetici olarak çalıştırın; korunan işlemler yine kısıtlı olabilir.",
+      "accessDeniedPrivileged": "Windows, yönetici haklarıyla bile değişikliği reddetti. Bu işlem Windows veya güvenlik yazılımı tarafından korunuyor olabilir.",
+      "refused": "Argus bu işlem için bu değişikliğe izin vermiyor.",
+      "serviceOutdated": "Erişim reddedildi. Ayrıcalıklı hizmet sürümü uyumsuz; hizmeti güncelleyip tekrar deneyin.",
+      "notFound": "{name} zaten sonlanmış."
     }
   }
 }

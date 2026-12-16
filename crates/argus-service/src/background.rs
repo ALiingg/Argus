@@ -9,14 +9,18 @@ use std::time::Duration;
 #[cfg(test)]
 use std::time::Instant;
 
-use argus_core::actions::ActionError;
+use argus_core::actions::{self, ActionError};
+use argus_core::hardware::CpuInfo;
 use argus_core::process::ProcessRow;
-use argus_core::rules::{self, ProcessRule, RuleEngine, RuleStats};
+use argus_core::rules::{
+    self, CpuSchedulingPolicy, ProcessRule, RuleAction, RuleEngine, RuleProcess, RuleStats,
+    SchedulingStatus,
+};
 use argus_core::{ProcessBirthMs, Snapshot};
 
 use crate::NetworkFrame;
 use crate::poller::HostSnapshotPoller;
-use crate::protocol::ApplyRuleOp;
+use crate::protocol::{ApplyRuleOp, CpuSetsOp};
 use crate::util::Handle;
 
 const TIMEOUT: Duration = Duration::from_secs(2);
@@ -28,6 +32,13 @@ trait Executor: Send + 'static {
         rule: &ProcessRule,
         pid: u32,
         created: ProcessBirthMs,
+        cpu_sets: Option<&[u32]>,
+    ) -> Result<(), ActionError>;
+    fn apply_cpu_sets(
+        &mut self,
+        pid: u32,
+        created: ProcessBirthMs,
+        cpu_set_ids: &[u32],
     ) -> Result<(), ActionError>;
 }
 
@@ -64,11 +75,12 @@ impl Executor for ServiceExecutor {
         rule: &ProcessRule,
         pid: u32,
         created: ProcessBirthMs,
+        cpu_sets: Option<&[u32]>,
     ) -> Result<(), ActionError> {
         // The rule's count needs no more than that it failed.
         let server = self.route.as_ref().map_err(|_| ActionError::Failed)?;
         let Some((server, handle)) = server.as_ref() else {
-            return rules::apply_rule(rule, pid, created);
+            return rules::apply_rule(rule, pid, created, cpu_sets);
         };
         let server = *server;
         match crate::pipe::call_pinned(
@@ -80,6 +92,7 @@ impl Executor for ServiceExecutor {
                 create_time: created,
                 priority: rule.priority,
                 efficiency: rule.efficiency,
+                cpu_sets: cpu_sets.map(|s| s.to_vec()),
             },
             TIMEOUT,
         ) {
@@ -90,7 +103,7 @@ impl Executor for ServiceExecutor {
                 self.outdated = Some(server);
                 crate::service().mark_outdated(server, handle);
                 self.route = Ok(None);
-                rules::apply_rule(rule, pid, created)
+                rules::apply_rule(rule, pid, created, cpu_sets)
             }
             Err(e) => {
                 if crate::verified::should_invalidate(e) {
@@ -105,6 +118,45 @@ impl Executor for ServiceExecutor {
             }
         }
     }
+
+    fn apply_cpu_sets(
+        &mut self,
+        pid: u32,
+        created: ProcessBirthMs,
+        cpu_set_ids: &[u32],
+    ) -> Result<(), ActionError> {
+        let server = self.route.as_ref().map_err(|_| ActionError::Failed)?;
+        let Some((server, handle)) = server.as_ref() else {
+            return actions::set_cpu_sets(pid, created, cpu_set_ids);
+        };
+        let server = *server;
+        match crate::pipe::call_pinned(
+            self.pipe,
+            handle,
+            server,
+            CpuSetsOp {
+                pid,
+                create_time: created,
+                cpu_set_ids: cpu_set_ids.to_vec(),
+            },
+            TIMEOUT,
+        ) {
+            Ok(result) => result,
+            Err(crate::util::INCOMPATIBLE) => {
+                self.outdated = Some(server);
+                crate::service().mark_outdated(server, handle);
+                self.route = Ok(None);
+                actions::set_cpu_sets(pid, created, cpu_set_ids)
+            }
+            Err(e) => {
+                if crate::verified::should_invalidate(e) {
+                    crate::service().invalidate_pid(server);
+                }
+                self.route = Err(e);
+                Err(ActionError::Failed)
+            }
+        }
+    }
 }
 
 #[derive(Clone)]
@@ -112,14 +164,19 @@ struct Target {
     pid: u32,
     created: ProcessBirthMs,
     name: Arc<str>,
+    cpu: f32,
+    windows_core: bool,
 }
 
 #[derive(Default)]
 struct RuleControl {
     rules: Arc<Vec<ProcessRule>>,
+    policy: CpuSchedulingPolicy,
+    cpu_info: Option<CpuInfo>,
     version: u64,
     pending: Option<Vec<Target>>,
     stats: HashMap<String, RuleStats>,
+    status: SchedulingStatus,
     stop: bool,
 }
 
@@ -158,7 +215,7 @@ impl RuleRunner {
                 let mut version = u64::MAX;
                 let mut previous_executor = None;
                 loop {
-                    let (rules, current) = {
+                    let (rules, policy, cpu_info, current) = {
                         let mut control = state.0.lock().unwrap();
                         while !control.stop
                             && control.pending.is_none()
@@ -172,26 +229,38 @@ impl RuleRunner {
                         if let Some(pending) = control.pending.take() {
                             targets = pending;
                         }
-                        (control.rules.clone(), control.version)
+                        (
+                            control.rules.clone(),
+                            control.policy.clone(),
+                            control.cpu_info.take(),
+                            control.version,
+                        )
                     };
+                    if let Some(info) = cpu_info {
+                        engine.set_cpu_info(info);
+                    }
                     if current != version {
                         engine.set_rules((*rules).clone());
+                        engine.set_policy(policy.clone());
                         engine.reset_executor();
                         version = current;
                     }
-                    if rules
-                        .iter()
-                        .any(|r| r.enabled && (r.priority.is_some() || r.efficiency.is_some()))
-                    {
+                    if rules.iter().any(|r| r.enabled && r.has_actions()) || policy.is_active() {
                         let identity = executor.refresh();
                         if previous_executor != Some(identity) {
                             engine.reset_executor();
                             previous_executor = Some(identity);
                         }
                     }
-                    engine.apply_with(
-                        targets.iter().map(|p| (p.pid, p.created, p.name.as_ref())),
-                        |rule, pid, created| {
+                    engine.apply_scheduling_with(
+                        targets.iter().map(|p| RuleProcess {
+                            pid: p.pid,
+                            create_time: p.created,
+                            name: p.name.as_ref(),
+                            cpu: p.cpu,
+                            windows_core: p.windows_core,
+                        }),
+                        |action, pid, created| {
                             let stale = {
                                 let control = state.0.lock().unwrap();
                                 control.stop || control.version != current
@@ -199,12 +268,20 @@ impl RuleRunner {
                             if stale {
                                 return Err(ActionError::NotFound);
                             }
-                            executor.apply(rule, pid, created)
+                            match action {
+                                RuleAction::ApplyRule { rule, cpu_sets } => {
+                                    executor.apply(rule, pid, created, cpu_sets)
+                                }
+                                RuleAction::SetCpuSets { cpu_sets } => {
+                                    executor.apply_cpu_sets(pid, created, cpu_sets)
+                                }
+                            }
                         },
                     );
                     let mut control = state.0.lock().unwrap();
                     if control.version == current {
                         control.stats = engine.stats();
+                        control.status = engine.status();
                     }
                 }
             })
@@ -215,11 +292,30 @@ impl RuleRunner {
         }
     }
 
-    pub fn set_rules(&self, rules: Vec<ProcessRule>) {
-        let has_active = rules
-            .iter()
-            .any(|r| r.enabled && (r.priority.is_some() || r.efficiency.is_some()));
+    pub fn set_cpu_info(&self, info: CpuInfo) {
         let mut control = self.shared.0.lock().unwrap();
+        control.cpu_info = Some(info);
+        control.version += 1;
+        self.shared.1.notify_one();
+    }
+
+    pub fn set_policy(&self, policy: CpuSchedulingPolicy) {
+        let mut control = self.shared.0.lock().unwrap();
+        let has_active = control
+            .rules
+            .iter()
+            .any(|r| r.enabled && r.has_actions())
+            || policy.is_active();
+        self.shared.2.store(has_active, Ordering::Release);
+        control.policy = policy;
+        control.version += 1;
+        self.shared.1.notify_one();
+    }
+
+    pub fn set_rules(&self, rules: Vec<ProcessRule>) {
+        let mut control = self.shared.0.lock().unwrap();
+        let has_active = rules.iter().any(|r| r.enabled && r.has_actions())
+            || control.policy.is_active();
         self.shared.2.store(has_active, Ordering::Release);
         control.rules = Arc::new(rules);
         control.version += 1;
@@ -234,6 +330,10 @@ impl RuleRunner {
         self.shared.0.lock().unwrap().stats.clone()
     }
 
+    pub fn status(&self) -> SchedulingStatus {
+        self.shared.0.lock().unwrap().status.clone()
+    }
+
     pub fn observe(&self, processes: &[ProcessRow]) {
         if self.thread.is_none() || !self.shared.2.load(Ordering::Acquire) {
             return;
@@ -246,6 +346,8 @@ impl RuleRunner {
                     pid: p.pid,
                     created: p.create_time,
                     name: p.name.clone(),
+                    cpu: p.cpu,
+                    windows_core: p.windows_core,
                 })
                 .collect(),
         );
@@ -445,6 +547,7 @@ mod tests {
             enabled: true,
             priority: Some(Priority::Idle),
             efficiency: None,
+            cpu_set: None,
         }
     }
 
@@ -453,6 +556,8 @@ mod tests {
             pid,
             created: ProcessBirthMs::from_raw(10),
             name: "EXAMPLE.EXE".into(),
+            cpu: 0.0,
+            windows_core: false,
         }
     }
 
@@ -487,13 +592,13 @@ mod tests {
             ..rule("noop")
         };
         executor
-            .apply(&rule, service, ProcessBirthMs::KERNEL_BOOT)
+            .apply(&rule, service, ProcessBirthMs::KERNEL_BOOT, None)
             .unwrap();
         assert_eq!(server.join().unwrap(), ["ApplyRule", "Ping"]);
         assert!(executor.route.as_ref().unwrap().is_none());
         assert_eq!(executor.outdated, Some(service));
         executor
-            .apply(&rule, service, ProcessBirthMs::KERNEL_BOOT)
+            .apply(&rule, service, ProcessBirthMs::KERNEL_BOOT, None)
             .unwrap();
     }
 
@@ -511,6 +616,7 @@ mod tests {
             rule: &ProcessRule,
             pid: u32,
             _: ProcessBirthMs,
+            _: Option<&[u32]>,
         ) -> Result<(), ActionError> {
             self.calls.send((rule.id.clone(), pid)).unwrap();
             if let Some(gate) = self.gate.take() {
@@ -521,6 +627,14 @@ mod tests {
             } else {
                 Ok(())
             }
+        }
+        fn apply_cpu_sets(
+            &mut self,
+            _: u32,
+            _: ProcessBirthMs,
+            _: &[u32],
+        ) -> Result<(), ActionError> {
+            Ok(())
         }
     }
 

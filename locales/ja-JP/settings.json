@@ -478,6 +478,24 @@
       },
       "separator": "。",
       "sentence": "{parts}。"
+    },
+    "cpuSet": {
+      "label": "{name} の CPU セット",
+      "keep": "CPU セットを変更しない",
+      "option": "CPU セット: {target}"
+    },
+    "scheduling": {
+      "title": "スマート CPU スケジューリング",
+      "desc": "高負荷なバックグラウンドプロセスをサブ CCD または E コアへ自動的にオフロードし、ゲーム終了後に元に戻します。",
+      "statusActive": "ゲーム向けスケジューリング有効（{games}）、{count} 件の高負荷バックグラウンドプロセスをオフロード中。",
+      "statusStandby": "CPU セットルール付きのゲーム起動を待機中；現在オフロードは待機状態です。",
+      "statusAlways": "バックグラウンド自動オフロード有効；{count} 件の高負荷プロセスをオフロード中。",
+      "onlyWhenGame": "ゲームルール実行中のみオフロードを有効にする",
+      "threshold": "高負荷オフロードしきい値",
+      "thresholdOption": "CPU ≥ {percent}%",
+      "target": "オフロード先",
+      "targetAuto": "自動（サブ CCD / E コア）",
+      "restore": "ゲーム終了後に既定の CPU セットを復元"
     }
   },
   "update": {

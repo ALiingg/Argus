@@ -1,7 +1,9 @@
-//! Rules: the priority and efficiency mode given to processes by name, and
-//! how often each rule was applied, denied or failed.
+//! Rules: the priority, efficiency mode, and CPU Set given to processes
+//! by name, smart CPU scheduling for X3D / hybrid CPUs, and how often each
+//! rule was applied, denied or failed.
 use argus_core::actions::Priority;
-use argus_core::rules::{ProcessRule, RuleStats};
+use argus_core::hardware::CpuSetPreset;
+use argus_core::rules::{CpuSchedulingPolicy, ProcessRule, RuleStats};
 
 use super::super::section_rail::SectionCard;
 use super::*;
@@ -52,6 +54,7 @@ impl Desktop {
             enabled: true,
             priority: None,
             efficiency: Some(true),
+            cpu_set: None,
         };
         // Shown once saved; a rule the program has already is shown instead.
         self.nav.focus_rule = Some((id, Instant::now()));
@@ -78,6 +81,16 @@ impl Desktop {
         self.edit_settings(edit, window, cx);
     }
 
+    /// Saves the CPU scheduling policy with `change` applied.
+    fn update_cpu_scheduling(
+        &mut self,
+        change: impl Fn(&mut CpuSchedulingPolicy) + 'static,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.edit_settings(settings_edit::cpu_scheduling(change), window, cx);
+    }
+
     pub(super) fn rule_cards(
         &mut self,
         cards: &mut Vec<SectionCard>,
@@ -85,6 +98,189 @@ impl Desktop {
         cx: &mut Context<Self>,
     ) {
         let p = self.nav.palette;
+        let cpu_presets = self
+            .snapshot
+            .as_ref()
+            .map(|s| s.hardware.cpu.available_presets())
+            .unwrap_or_default();
+        let policy = self.held.settings.cpu_scheduling.clone();
+        let status = self.held.scheduling_status.get().cloned();
+        let status_line = if let Some(status) = status.as_ref() {
+            if !status.active_games.is_empty() {
+                tr!(
+                    "settings.rules.scheduling.statusActive",
+                    games = status.active_games.join(", "),
+                    count = status.offloaded_count
+                )
+            } else if policy.offload_high_cpu && policy.only_when_game_running {
+                label("settings.rules.scheduling.statusStandby")
+            } else if policy.offload_high_cpu {
+                tr!(
+                    "settings.rules.scheduling.statusAlways",
+                    count = status.offloaded_count
+                )
+            } else {
+                label("settings.rules.scheduling.desc")
+            }
+        } else {
+            label("settings.rules.scheduling.desc")
+        };
+        let offload_toggle = self.toggle(
+            "cpu-scheduling-offload",
+            label("settings.rules.scheduling.title"),
+            policy.offload_high_cpu,
+            false,
+            |this, on, window, cx| {
+                this.update_cpu_scheduling(move |policy| policy.offload_high_cpu = on, window, cx);
+            },
+            window,
+            cx,
+        );
+        let body = {
+            let mut rows = Vec::new();
+            let sub_row = |title_key: &str, control: AnyElement| {
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(12.))
+                    .child(
+                        div()
+                            .text_size(theme::font(12.))
+                            .text_color(p.muted)
+                            .child(label(title_key)),
+                    )
+                    .child(control)
+                    .into_any_element()
+            };
+            rows.push(sub_row(
+                "settings.rules.scheduling.onlyWhenGame",
+                self.toggle(
+                    "cpu-scheduling-game-only",
+                    label("settings.rules.scheduling.onlyWhenGame"),
+                    policy.only_when_game_running,
+                    !policy.offload_high_cpu,
+                    |this, on, window, cx| {
+                        this.update_cpu_scheduling(
+                            move |policy| policy.only_when_game_running = on,
+                            window,
+                            cx,
+                        );
+                    },
+                    window,
+                    cx,
+                ),
+            ));
+            let thresholds = {
+                let mut opts = vec![2.0_f32, 5.0, 10.0, 15.0, 25.0];
+                if !opts.iter().any(|&v| (v - policy.high_cpu_threshold).abs() < 0.01) {
+                    opts.push(policy.high_cpu_threshold);
+                    opts.sort_by(f32::total_cmp);
+                }
+                let labels = opts
+                    .iter()
+                    .map(|v| tr!("settings.rules.scheduling.thresholdOption", percent = format!("{v:.0}")))
+                    .collect();
+                let current = opts
+                    .iter()
+                    .position(|&v| (v - policy.high_cpu_threshold).abs() < 0.01);
+                self.select(
+                    "cpu-scheduling-threshold",
+                    label("settings.rules.scheduling.threshold"),
+                    labels,
+                    current,
+                    !policy.offload_high_cpu,
+                    move |this, index, window, cx| {
+                        if let Some(&value) = opts.get(index) {
+                            this.update_cpu_scheduling(
+                                move |policy| policy.high_cpu_threshold = value,
+                                window,
+                                cx,
+                            );
+                        }
+                    },
+                    cx,
+                )
+            };
+            rows.push(sub_row("settings.rules.scheduling.threshold", thresholds));
+            let target_select = {
+                let mut opts: Vec<Option<CpuSetPreset>> = vec![None];
+                for preset in &cpu_presets {
+                    opts.push(Some(preset.clone()));
+                }
+                if let Some(current_target) = &policy.offload_preset
+                    && !opts.iter().any(|o| o.as_ref() == Some(current_target))
+                {
+                    opts.push(Some(current_target.clone()));
+                }
+                let labels = opts
+                    .iter()
+                    .map(|opt| match opt {
+                        None => label("settings.rules.scheduling.targetAuto"),
+                        Some(preset) => Self::cpu_set_label(preset),
+                    })
+                    .collect();
+                let current = opts
+                    .iter()
+                    .position(|o| o.as_ref() == policy.offload_preset.as_ref());
+                self.select(
+                    "cpu-scheduling-target",
+                    label("settings.rules.scheduling.target"),
+                    labels,
+                    current,
+                    !policy.offload_high_cpu,
+                    move |this, index, window, cx| {
+                        if let Some(choice) = opts.get(index).cloned() {
+                            this.update_cpu_scheduling(
+                                move |policy| policy.offload_preset = choice.clone(),
+                                window,
+                                cx,
+                            );
+                        }
+                    },
+                    cx,
+                )
+            };
+            rows.push(sub_row("settings.rules.scheduling.target", target_select));
+            rows.push(sub_row(
+                "settings.rules.scheduling.restore",
+                self.toggle(
+                    "cpu-scheduling-restore",
+                    label("settings.rules.scheduling.restore"),
+                    policy.restore_after_game,
+                    !policy.offload_high_cpu,
+                    |this, on, window, cx| {
+                        this.update_cpu_scheduling(
+                            move |policy| policy.restore_after_game = on,
+                            window,
+                            cx,
+                        );
+                    },
+                    window,
+                    cx,
+                ),
+            ));
+            div().flex().flex_col().gap(px(8.)).children(rows).into_any_element()
+        };
+        cards.push(SectionCard::new(
+            self.setting_card(
+                "cpuScheduling",
+                self.glyph("CpuIcon"),
+                label("settings.rules.scheduling.title"),
+                Some(status_line.into_any_element()),
+                None,
+                vec![offload_toggle],
+                Some(body),
+            ),
+            [
+                label("settings.rules.scheduling.title"),
+                label("settings.rules.scheduling.desc"),
+                label("settings.rules.scheduling.onlyWhenGame"),
+                label("settings.rules.scheduling.threshold"),
+                label("settings.rules.scheduling.target"),
+                label("settings.rules.scheduling.restore"),
+            ],
+        ));
         let input = self.inline_input(
             "ruleDraft",
             "",
@@ -140,7 +336,10 @@ impl Desktop {
                     .iter()
                     .find(|q| model::same_executable_name(&q.name, name))
             });
-            let summary = if rule.priority.is_none() && rule.efficiency.is_none() {
+            let summary = if rule.priority.is_none()
+                && rule.efficiency.is_none()
+                && rule.cpu_set.is_none()
+            {
                 label("settings.rules.summary.noAction")
             } else if !enabled {
                 label("settings.rules.summary.disabled")
@@ -171,6 +370,49 @@ impl Desktop {
                         parts = parts.join(&label("settings.rules.summary.separator"))
                     )
                 }
+            };
+            let cpu_set = {
+                let id = id.clone();
+                let mut choices: Vec<Option<CpuSetPreset>> = vec![None];
+                for preset in &cpu_presets {
+                    choices.push(Some(preset.clone()));
+                }
+                if let Some(current_preset) = &rule.cpu_set
+                    && !choices.iter().any(|c| c.as_ref() == Some(current_preset))
+                {
+                    choices.push(Some(current_preset.clone()));
+                }
+                let options = choices
+                    .iter()
+                    .map(|choice| match choice {
+                        None => label("settings.rules.cpuSet.keep"),
+                        Some(preset) => tr!(
+                            "settings.rules.cpuSet.option",
+                            target = Self::cpu_set_label(preset)
+                        ),
+                    })
+                    .collect();
+                let current = choices
+                    .iter()
+                    .position(|choice| choice.as_ref() == rule.cpu_set.as_ref());
+                self.select(
+                    format!("rule-cpuset-{id}"),
+                    tr!("settings.rules.cpuSet.label", name = name),
+                    options,
+                    current,
+                    false,
+                    move |this, index, window, cx| {
+                        if let Some(preset) = choices.get(index).cloned() {
+                            this.update_rule(
+                                &id,
+                                move |rule| rule.cpu_set = preset.clone(),
+                                window,
+                                cx,
+                            );
+                        }
+                    },
+                    cx,
+                )
             };
             // Keeping the priority comes first, then the priorities.
             let priority = {
@@ -273,7 +515,7 @@ impl Desktop {
                     .child(name.to_owned()),
                 Some(summary.clone().into_any_element()),
                 None,
-                vec![priority, efficiency, toggle, delete],
+                vec![cpu_set, priority, efficiency, toggle, delete],
             );
             let element = if focused {
                 div()

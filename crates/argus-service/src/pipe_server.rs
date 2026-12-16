@@ -740,13 +740,14 @@ pub(crate) mod tests {
                 create_time: ProcessBirthMs::from_raw(1),
                 priority: None,
                 efficiency: None,
+                cpu_sets: None,
             },
         ] {
             let raw = v13.connect();
             send(
                 raw.0,
                 &Request {
-                    protocol: 14,
+                    protocol: crate::PROTOCOL + 1,
                     operation: op,
                 },
                 None,
@@ -803,6 +804,7 @@ pub(crate) mod tests {
                 create_time: ProcessBirthMs::from_raw(1),
                 priority: None,
                 efficiency: None,
+                cpu_sets: None,
             },
         ] {
             assert_eq!(
@@ -1281,7 +1283,8 @@ pub(crate) mod tests {
                     pid,
                     create_time: ProcessBirthMs::from_raw(time.raw() + 1),
                     priority: Some(argus_core::actions::Priority::AboveNormal),
-                    efficiency: Some(true)
+                    efficiency: Some(true),
+                    cpu_sets: None,
                 })
                 .unwrap(),
             Reply::Error(argus_core::actions::ActionError::NotFound)
@@ -1293,7 +1296,8 @@ pub(crate) mod tests {
                     pid,
                     create_time: time,
                     priority: Some(argus_core::actions::Priority::AboveNormal),
-                    efficiency: Some(true)
+                    efficiency: Some(true),
+                    cpu_sets: None,
                 })
                 .unwrap(),
             Reply::Done

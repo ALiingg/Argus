@@ -435,7 +435,8 @@
     "copyPidWhat": "PID",
     "copyColumn": "Copy “{column}”",
     "columnWhat": "“{column}”",
-    "details": "Details"
+    "details": "Details",
+    "cpuSet": "CPU Sets"
   },
   "tree": {
     "expandAll": "Expand all",
@@ -555,5 +556,28 @@
     "maximize": "Maximize",
     "close": "Close window",
     "copyTitle": "Copy title"
+  },
+  "cpuSet": {
+    "default": "Default (Unrestricted)",
+    "x3dCcd": "3D V-Cache Cores (CCD 0)",
+    "x3dCcdNoSmt": "3D V-Cache Cores (No SMT)",
+    "ccd": "CCD {index}",
+    "ccdNoSmt": "CCD {index} (No SMT)",
+    "performanceCores": "Performance Cores (P-Core)",
+    "efficiencyCores": "Efficiency Cores (E-Core)",
+    "noSmt": "No SMT (Primary Threads)",
+    "logicalCores": "{count} Logical Cores",
+    "badge": {
+      "ccd": "CCD {index}",
+      "ccdNoSmt": "CCD {index} · -SMT",
+      "pCore": "P-Core",
+      "eCore": "E-Core",
+      "noSmt": "No SMT",
+      "custom": "{count}C",
+      "mixedShort": "CPU · {count}",
+      "singleHint": "CPU Sets: {target}",
+      "groupHint": "{count}/{total} processes have CPU Sets: {target}",
+      "mixedHint": "{count}/{total} processes have different CPU Sets"
+    }
   }
 }

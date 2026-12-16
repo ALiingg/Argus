@@ -263,6 +263,11 @@
           "other": "Turned off Efficiency mode for {count} processes."
         }
       }
+    },
+    "cpuSet": {
+      "failed": "Couldn't change CPU Sets for the selected processes. {error}",
+      "done": "Set CPU Sets for {count} processes to “{target}”.",
+      "reset": "Reset CPU Sets for {count} processes to default."
     }
   },
   "window": {
@@ -273,6 +278,19 @@
       "windowRejected": "The window refused the operation.",
       "notFound": "The window has closed or the process has exited.",
       "refused": "Argus doesn't allow controlling this window."
+    }
+  },
+  "cpuSet": {
+    "failed": "Couldn't change CPU Sets for {name}. {error}",
+    "partial": "Changed CPU Sets for {count} processes; {failed} couldn't be changed: {error}",
+    "done": "Set CPU Sets for {name} to “{target}”.",
+    "reset": "Reset CPU Sets for {name} to default.",
+    "error": {
+      "accessDenied": "Access denied. Turn on the privileged service in Settings, or run Argus as administrator; protected processes may still be out of reach.",
+      "accessDeniedPrivileged": "Windows denied the change, even with administrator rights. Windows or security software may protect this process.",
+      "refused": "Argus doesn't allow this change for this process.",
+      "serviceOutdated": "Access denied. The privileged service version is incompatible; update the service and try again.",
+      "notFound": "{name} has already exited."
     }
   }
 }

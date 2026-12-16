@@ -232,7 +232,7 @@ fn answer(answer: Answer, given: &Value) -> Result<Entry, Refused> {
     use argus_core::details::ProcessDetails;
     use argus_core::filelock::LockReport;
     use argus_core::hardware::disk_details::DiskDetails;
-    use argus_core::rules::RuleStats;
+    use argus_core::rules::{RuleStats, SchedulingStatus};
     use argus_core::watch::WatchView;
     match answer {
         Answer::Services => read(given).map(|(list, _)| Entry::Services(list)),
@@ -253,6 +253,9 @@ fn answer(answer: Answer, given: &Value) -> Result<Entry, Refused> {
         Answer::Debugger => answered(answer, given, AppReply::OptionalText),
         Answer::RuleStats => {
             answered::<HashMap<String, RuleStats>>(answer, given, AppReply::RuleStats)
+        }
+        Answer::SchedulingStatus => {
+            answered::<SchedulingStatus>(answer, given, AppReply::SchedulingStatus)
         }
         Answer::HistoryUsage => answered::<HistoryUsageView>(answer, given, AppReply::HistoryUsage),
         Answer::Details(_) => answered::<ProcessDetails>(answer, given, AppReply::ProcessDetails),

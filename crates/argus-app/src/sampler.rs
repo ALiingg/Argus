@@ -455,6 +455,7 @@ impl Sampler {
                 let mut paused = false;
                 let mut schedule = Schedule::new(Instant::now(), interval);
                 let mut last_cache_sweep = Instant::now();
+                let mut cpu_info_synced = false;
                 // Both immediately sampled and deferred actions need an
                 // accepted post-action process query before their refresh ends.
                 let mut owed = None;
@@ -595,6 +596,10 @@ impl Sampler {
                     let logical_cpus = snapshot.system.logical_cpus;
                     power.apply(&mut snapshot.processes, logical_cpus, Instant::now());
                     let snapshot = builder.seal();
+                    if !cpu_info_synced && !snapshot.hardware.cpu.threads.is_empty() {
+                        rules.set_cpu_info((*snapshot.hardware.cpu).clone());
+                        cpu_info_synced = true;
+                    }
                     rules.observe(&snapshot.processes);
                     if let Some(recorder) = &mut history {
                         recorder.record(&snapshot);

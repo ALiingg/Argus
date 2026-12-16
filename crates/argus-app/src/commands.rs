@@ -23,7 +23,7 @@ use argus_core::filelock;
 use argus_core::filelock::LockReport;
 use argus_core::history::{self, HistoryUsage};
 use argus_core::i18n::Locale;
-use argus_core::rules::ProcessRule;
+use argus_core::rules::{CpuSchedulingPolicy, ProcessRule};
 use argus_core::services::{ServiceAction, ServiceCatalog, ServiceInfo, StartType};
 #[cfg(windows)]
 use argus_core::startup;
@@ -297,6 +297,7 @@ fn operation_name(operation: &PrivilegedOperation) -> &'static str {
         PrivilegedOperation::IoPriority { .. } => "set process I/O priority",
         PrivilegedOperation::MemoryPriority { .. } => "set process memory priority",
         PrivilegedOperation::Suspend { .. } => "suspend or resume process",
+        PrivilegedOperation::CpuSets { .. } => "set process CPU Sets",
         PrivilegedOperation::ControlService { .. } => "control Windows service",
         PrivilegedOperation::ServiceStartType { .. } => "set service start type",
         PrivilegedOperation::DeleteService { .. } => "delete Windows service",
@@ -349,6 +350,7 @@ fn guards_itself(operation: &PrivilegedOperation) -> bool {
         | PrivilegedOperation::IoPriority { .. }
         | PrivilegedOperation::MemoryPriority { .. }
         | PrivilegedOperation::Suspend { .. }
+        | PrivilegedOperation::CpuSets { .. }
         | PrivilegedOperation::ControlService { .. }
         | PrivilegedOperation::ServiceStartType { .. }
         | PrivilegedOperation::DeleteService { .. }
@@ -681,6 +683,52 @@ pub fn set_suspended(
     result
 }
 
+pub fn set_cpu_sets(
+    elevated: bool,
+    sampler: &Sampler,
+    router: &dyn PrivilegeRouter,
+    pid: u32,
+    create_time: i64,
+    cpu_set_ids: Vec<u32>,
+) -> Result<(), AppActionError> {
+    let create_time = ProcessBirthMs::from_raw(create_time);
+    let result = privileged(
+        elevated,
+        router,
+        PrivilegedOperation::CpuSets {
+            pid,
+            create_time,
+            cpu_set_ids: cpu_set_ids.clone(),
+        },
+        done,
+        || {
+            #[cfg(windows)]
+            {
+                actions::set_cpu_sets(pid, create_time, &cpu_set_ids)
+            }
+            #[cfg(not(windows))]
+            {
+                let _ = (pid, create_time, &cpu_set_ids);
+                unsupported()
+            }
+        },
+    );
+    sampler.send(Control::Refresh);
+    result
+}
+
+pub fn get_cpu_sets(pid: u32, create_time: i64) -> Vec<u32> {
+    #[cfg(windows)]
+    {
+        actions::get_cpu_sets(pid, ProcessBirthMs::from_raw(create_time)).unwrap_or_default()
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (pid, create_time);
+        Vec::new()
+    }
+}
+
 pub fn create_dump(elevated: bool, pid: u32, create_time: i64) -> Result<String, AppActionError> {
     #[cfg(windows)]
     {
@@ -1011,6 +1059,20 @@ pub fn set_rules(
         .update(|s| s.rules = rules.clone())
         .map_err(|e| os_message::io_error(&e))?;
     apply_rules(rules);
+    sampler.send(Control::Refresh);
+    Ok(())
+}
+
+pub fn set_cpu_scheduling(
+    store: &SettingsStore,
+    sampler: &Sampler,
+    policy: CpuSchedulingPolicy,
+    apply_policy: impl FnOnce(CpuSchedulingPolicy),
+) -> Result<(), String> {
+    store
+        .update(|s| s.cpu_scheduling = policy.clone())
+        .map_err(|e| os_message::io_error(&e))?;
+    apply_policy(policy);
     sampler.send(Control::Refresh);
     Ok(())
 }

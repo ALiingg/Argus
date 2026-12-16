@@ -493,6 +493,24 @@
       },
       "separator": ". ",
       "sentence": "{parts}."
+    },
+    "cpuSet": {
+      "label": "CPU Sets for {name}",
+      "keep": "Keep CPU Sets",
+      "option": "CPU Sets: {target}"
+    },
+    "scheduling": {
+      "title": "Smart CPU Scheduling",
+      "desc": "Automatically offload high-CPU background processes to the secondary CCD or efficiency cores, and restore them when games exit.",
+      "statusActive": "Game scheduling active ({games}); {count} high-CPU background processes offloaded.",
+      "statusStandby": "Waiting for a game with a CPU Set rule; background offloading is on standby.",
+      "statusAlways": "Background offloading active; {count} high-CPU processes offloaded.",
+      "onlyWhenGame": "Only offload while a game rule is running",
+      "threshold": "High-CPU offload threshold",
+      "thresholdOption": "CPU ≥ {percent}%",
+      "target": "Offload target",
+      "targetAuto": "Auto (Secondary CCD / E-Cores)",
+      "restore": "Restore default CPU Sets after game exits"
     }
   },
   "update": {

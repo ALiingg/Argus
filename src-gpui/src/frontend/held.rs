@@ -17,7 +17,7 @@ use argus_core::hardware::disk_details::DiskDetails;
 use argus_core::history::{
     HistoryChannel, HistoryEvents, HistoryFrame, HistorySeries, HistoryTable,
 };
-use argus_core::rules::RuleStats;
+use argus_core::rules::{RuleStats, SchedulingStatus};
 use argus_core::watch::WatchView;
 use argus_service::ServiceStatus;
 
@@ -122,6 +122,7 @@ pub(in crate::frontend) struct Held {
     /// The registered debugger; nothing when none is.
     pub(in crate::frontend) debugger: Heard<String>,
     pub(in crate::frontend) rule_stats: Heard<HashMap<String, RuleStats>>,
+    pub(in crate::frontend) scheduling_status: Heard<SchedulingStatus>,
     pub(in crate::frontend) history_usage: Heard<HistoryUsageView>,
     /// The range picker's hours: the days recorded, in buckets of an hour.
     pub(in crate::frontend) history_days: Heard<HistorySeries>,
@@ -153,6 +154,7 @@ impl Held {
             desktop_shell: Heard::NotYet,
             debugger: Heard::NotYet,
             rule_stats: Heard::NotYet,
+            scheduling_status: Heard::NotYet,
             history_usage: Heard::NotYet,
             history_days: Heard::NotYet,
             history_events: Heard::NotYet,
@@ -178,6 +180,9 @@ impl Held {
             }
             (Answer::Debugger, AppReply::OptionalText(told)) => self.debugger.said(told.as_ref()),
             (Answer::RuleStats, AppReply::RuleStats(told)) => self.rule_stats.said(Some(told)),
+            (Answer::SchedulingStatus, AppReply::SchedulingStatus(told)) => {
+                self.scheduling_status.said(Some(told))
+            }
             (Answer::HistoryUsage, AppReply::HistoryUsage(told)) => {
                 self.history_usage.said(Some(told))
             }
@@ -220,6 +225,9 @@ impl Held {
             (Answer::RuleStats, AppReply::RuleStats(told)) => {
                 self.rule_stats = Heard::Told(told.clone());
             }
+            (Answer::SchedulingStatus, AppReply::SchedulingStatus(told)) => {
+                self.scheduling_status = Heard::Told(told.clone());
+            }
             (Answer::HistoryUsage, AppReply::HistoryUsage(told)) => {
                 self.history_usage = Heard::Told(told.clone());
             }
@@ -257,6 +265,7 @@ impl Held {
             Answer::DesktopShell => self.desktop_shell = Heard::NotYet,
             Answer::Debugger => self.debugger = Heard::NotYet,
             Answer::RuleStats => self.rule_stats = Heard::NotYet,
+            Answer::SchedulingStatus => self.scheduling_status = Heard::NotYet,
             Answer::HistoryUsage => self.history_usage = Heard::NotYet,
             Answer::HistoryDays => self.history_days = Heard::NotYet,
             Answer::HistoryEvents => self.history_events = Heard::NotYet,
@@ -290,6 +299,7 @@ impl Held {
             Answer::DesktopShell => self.desktop_shell.came(),
             Answer::Debugger => self.debugger.came(),
             Answer::RuleStats => self.rule_stats.came(),
+            Answer::SchedulingStatus => self.scheduling_status.came(),
             Answer::HistoryUsage => self.history_usage.came(),
             Answer::HistoryDays => self.history_days.came(),
             Answer::HistoryEvents => self.history_events.came(),

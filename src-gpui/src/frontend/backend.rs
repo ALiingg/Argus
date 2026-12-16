@@ -65,6 +65,7 @@ pub(in crate::frontend) fn polled(command: &str) -> bool {
             | "ai_access_status"
             | "update_status"
             | "rule_stats"
+            | "scheduling_status"
     )
 }
 

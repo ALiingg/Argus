@@ -191,6 +191,11 @@
         "failed": "無法為所選的處理程序關閉效率模式。{error}",
         "done": "已為 {count} 個處理程序關閉效率模式。"
       }
+    },
+    "cpuSet": {
+      "failed": "無法變更所選處理程序的 CPU 集。{error}",
+      "done": "已將 {count} 個處理程序的 CPU 集設為「{target}」。",
+      "reset": "已將 {count} 個處理程序的 CPU 集還原為預設。"
     }
   },
   "window": {
@@ -201,6 +206,19 @@
       "windowRejected": "目標視窗拒絕了此操作。",
       "notFound": "視窗已關閉或處理程序已經結束。",
       "refused": "Argus 不允許操作此視窗。"
+    }
+  },
+  "cpuSet": {
+    "failed": "無法變更 {name} 的 CPU 集。{error}",
+    "partial": "已變更 {count} 個處理程序的 CPU 集，{failed} 個未能變更：{error}",
+    "done": "已將 {name} 的 CPU 集設為「{target}」。",
+    "reset": "已將 {name} 的 CPU 集還原為預設。",
+    "error": {
+      "accessDenied": "沒有權限。請在設定中啟用特權服務，或以系統管理員身分執行 Argus；受保護的處理程序仍可能無法變更。",
+      "accessDeniedPrivileged": "即使以系統管理員權限執行，Windows 仍拒絕了這項變更。該處理程序可能受到系統或安全性軟體保護。",
+      "refused": "Argus 不允許對此處理程序執行這項變更。",
+      "serviceOutdated": "沒有權限。特殊權限服務版本不相容，請更新服務後重試。",
+      "notFound": "{name} 已經結束。"
     }
   }
 }

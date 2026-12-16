@@ -1679,7 +1679,11 @@ impl Desktop {
             );
         }
         items.push(MenuItem::separator());
-        items.extend(Self::batch_items(&members, &args, identity_ready));
+        let cpu = self
+            .snapshot
+            .as_ref()
+            .map(|s| (s.hardware.cpu.as_ref(), self.options.fixture.is_none()));
+        items.extend(Self::batch_items(&members, &args, identity_ready, cpu));
         if !group && primary.create_time.0 > 0 {
             items.push(
                 MenuItem::new(
@@ -1921,14 +1925,33 @@ impl Desktop {
         };
         Some(window_submenu(pid, target.create_time.0, &row.title, shown))
     }
+    /// Localized display name for a [`CpuSetPreset`].
+    pub(super) fn cpu_set_label(preset: &argus_core::hardware::CpuSetPreset) -> String {
+        use argus_core::hardware::CpuSetPreset;
+        match preset {
+            CpuSetPreset::X3dCcd => label("processes.cpuSet.x3dCcd"),
+            CpuSetPreset::X3dCcdNoSmt => label("processes.cpuSet.x3dCcdNoSmt"),
+            CpuSetPreset::Ccd { index } => tr!("processes.cpuSet.ccd", index = index),
+            CpuSetPreset::CcdNoSmt { index } => tr!("processes.cpuSet.ccdNoSmt", index = index),
+            CpuSetPreset::PerformanceCores => label("processes.cpuSet.performanceCores"),
+            CpuSetPreset::EfficiencyCores => label("processes.cpuSet.efficiencyCores"),
+            CpuSetPreset::NoSmt => label("processes.cpuSet.noSmt"),
+            CpuSetPreset::LogicalCores { cores } => {
+                tr!("processes.cpuSet.logicalCores", count = cores.len())
+            }
+        }
+    }
+
     /// What acts on every one of `members` alike: the priority, I/O and
-    /// memory priority submenus (checked where all of them agree), efficiency
-    /// mode, and suspending or resuming. Each item's dialog takes `base`
-    /// (the members and how to name them) with its own choice.
+    /// memory priority submenus (checked where all of them agree), CPU Set
+    /// presets, efficiency mode, and suspending or resuming. Each item's
+    /// dialog takes `base` (the members and how to name them) with its own
+    /// choice.
     pub(super) fn batch_items(
         members: &[&argus_core::ProcessRow],
         base: &Value,
         identity_ready: bool,
+        cpu: Option<(&argus_core::hardware::CpuInfo, bool)>,
     ) -> Vec<MenuItem> {
         let with = |field: &str, value: Value| {
             let mut args = base.clone();
@@ -2016,6 +2039,51 @@ impl Desktop {
             .disabled(!identity_ready)
             .checked(efficient),
         );
+        if let Some((cpu_info, live_query)) = cpu {
+            let presets = cpu_info.available_presets();
+            if !presets.is_empty() {
+                let single_ids = (live_query && identity_ready && members.len() == 1).then(|| {
+                    crate::commands::get_cpu_sets(members[0].pid, members[0].create_time.0)
+                });
+                let active_preset = single_ids
+                    .as_ref()
+                    .filter(|ids| !ids.is_empty())
+                    .and_then(|ids| cpu_info.match_preset(ids));
+                let is_default = single_ids.as_ref().is_some_and(Vec::is_empty);
+                let default_label = label("processes.cpuSet.default");
+                let mut sub = vec![MenuItem::new(
+                    default_label.clone(),
+                    FrontendAction::Dialog("cpuSet".into(), {
+                        let mut args = with("cpuSetIds", json!(Vec::<u32>::new()));
+                        args["cpuSetLabel"] = json!(default_label);
+                        args
+                    }),
+                )
+                .checked(is_default)];
+                for preset in presets {
+                    let ids = cpu_info.resolve_cpu_set_ids(&preset);
+                    if ids.is_empty() {
+                        continue;
+                    }
+                    let text = Self::cpu_set_label(&preset);
+                    let mut args = with("cpuSetIds", json!(ids));
+                    args["cpuSetLabel"] = json!(text);
+                    sub.push(
+                        MenuItem::new(text, FrontendAction::Dialog("cpuSet".into(), args))
+                            .checked(active_preset.as_ref() == Some(&preset)),
+                    );
+                }
+                items.push(
+                    MenuItem::new(
+                        label("processes.menu.cpuSet"),
+                        FrontendAction::CloseOverlay,
+                    )
+                    .disabled(!identity_ready)
+                    .icon("CpuIcon")
+                    .submenu(sub),
+                );
+            }
+        }
         // Suspending nests (each call adds one to every thread's suspend count
         // and a resume takes one off), so each action only takes the members
         // in the other state: suspending a process twice would leave it
@@ -2464,7 +2532,7 @@ mod tests {
         let members = [&running, &paused, &frozen];
         let base =
             json!({"name": "Running.exe, Paused.exe, Frozen.exe", "members": members, "picked": 3});
-        let actions = Desktop::batch_items(&members, &base, true);
+        let actions = Desktop::batch_items(&members, &base, true, None);
         let mut checked = 0;
         for action in actions {
             if let FrontendAction::Dialog(kind, args) = action.action
@@ -2481,6 +2549,68 @@ mod tests {
             }
         }
         assert_eq!(checked, 2);
+    }
+
+    #[test]
+    fn cpu_set_submenu_lists_dual_ccd_x3d_presets() {
+        use super::Desktop;
+        use argus_core::ProcessRow;
+        use argus_core::hardware::{CpuCacheGroup, CpuInfo, CpuThread};
+        use serde_json::json;
+
+        crate::catalog::register();
+        let mut cpu = CpuInfo::default();
+        cpu.cores = 16;
+        cpu.logical = 32;
+        cpu.ccds = vec![
+            CpuCacheGroup {
+                index: 0,
+                size_bytes: 96 * 1024 * 1024,
+                cores: 8,
+                logical: 16,
+                vcache: true,
+            },
+            CpuCacheGroup {
+                index: 1,
+                size_bytes: 32 * 1024 * 1024,
+                cores: 8,
+                logical: 16,
+                vcache: false,
+            },
+        ];
+        cpu.threads = (0..32_u32)
+            .map(|i| CpuThread {
+                processor: i as u8,
+                core: i / 2,
+                cpu_set_id: 256 + i,
+                ccd: if i < 16 { 0 } else { 1 },
+                smt_primary: i % 2 == 0,
+                ..Default::default()
+            })
+            .collect();
+        let proc_row = ProcessRow {
+            pid: 42,
+            name: "Game.exe".into(),
+            ..Default::default()
+        };
+        let members = [&proc_row];
+        let base = json!({"name": "Game.exe", "members": members});
+        let actions = Desktop::batch_items(&members, &base, true, Some((&cpu, false)));
+        let cpu_menu = actions
+            .iter()
+            .find(|item| item.icon.as_deref() == Some("CpuIcon"))
+            .expect("CPU Set submenu should be present on dual-CCD CPU");
+        assert_eq!(cpu_menu.children.len(), 5);
+        assert!(matches!(
+            &cpu_menu.children[0].action,
+            FrontendAction::Dialog(kind, args)
+                if kind == "cpuSet" && args["cpuSetIds"] == json!([])
+        ));
+        assert!(matches!(
+            &cpu_menu.children[1].action,
+            FrontendAction::Dialog(kind, args)
+                if kind == "cpuSet" && args["cpuSetIds"].as_array().is_some_and(|a| a.len() == 16)
+        ));
     }
 
     fn device_visibility_item(label: &str, key: &str, hidden: bool) -> MenuItem {

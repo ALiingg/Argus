@@ -79,6 +79,11 @@ pub enum PrivilegedOperation {
         create_time: ProcessBirthMs,
         suspend: bool,
     },
+    CpuSets {
+        pid: u32,
+        create_time: ProcessBirthMs,
+        cpu_set_ids: Vec<u32>,
+    },
     ControlService {
         name: String,
         action: ServiceAction,

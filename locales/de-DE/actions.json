@@ -263,6 +263,11 @@
           "other": "Effizienzmodus für {count} Prozesse deaktiviert."
         }
       }
+    },
+    "cpuSet": {
+      "failed": "CPU-Sets für die ausgewählten Prozesse konnten nicht geändert werden. {error}",
+      "done": "CPU-Sets für {count} Prozesse auf „{target}“ gesetzt.",
+      "reset": "CPU-Sets für {count} Prozesse auf Standard zurückgesetzt."
     }
   },
   "window": {
@@ -273,6 +278,19 @@
       "windowRejected": "Das Fenster hat den Vorgang abgelehnt.",
       "notFound": "Das Fenster wurde geschlossen oder der Prozess wurde bereits beendet.",
       "refused": "Argus lässt das Steuern dieses Fensters nicht zu."
+    }
+  },
+  "cpuSet": {
+    "failed": "CPU-Sets für {name} konnten nicht geändert werden. {error}",
+    "partial": "CPU-Sets für {count} Prozesse geändert; {failed} fehlgeschlagen: {error}",
+    "done": "CPU-Sets für {name} auf „{target}“ gesetzt.",
+    "reset": "CPU-Sets für {name} auf Standard zurückgesetzt.",
+    "error": {
+      "accessDenied": "Zugriff verweigert. Aktivieren Sie den privilegierten Dienst in den Einstellungen oder starten Sie Argus als Administrator; geschützte Prozesse bleiben eventuell gesperrt.",
+      "accessDeniedPrivileged": "Windows hat die Änderung auch mit Administratorrechten abgelehnt. Möglicherweise schützt Windows oder eine Sicherheitssoftware diesen Prozess.",
+      "refused": "Argus lässt diese Änderung für diesen Prozess nicht zu.",
+      "serviceOutdated": "Zugriff verweigert. Die Version des privilegierten Dienstes ist nicht kompatibel; aktualisieren Sie den Dienst und versuchen Sie es erneut.",
+      "notFound": "{name} wurde bereits beendet."
     }
   }
 }

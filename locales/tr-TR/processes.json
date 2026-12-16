@@ -435,7 +435,8 @@
     "copyPidWhat": "PID",
     "copyColumn": "“{column}” kopyala",
     "columnWhat": "“{column}”",
-    "details": "Ayrıntılar"
+    "details": "Ayrıntılar",
+    "cpuSet": "CPU Kümeleri"
   },
   "tree": {
     "expandAll": "Tümünü genişlet",
@@ -555,5 +556,28 @@
     "maximize": "Ekranı kapla",
     "close": "Pencereyi kapat",
     "copyTitle": "Başlığı kopyala"
+  },
+  "cpuSet": {
+    "default": "Varsayılan (Sınırsız)",
+    "x3dCcd": "3D V-Cache Çekirdekleri (CCD 0)",
+    "x3dCcdNoSmt": "3D V-Cache Çekirdekleri (SMT Yok)",
+    "ccd": "CCD {index}",
+    "ccdNoSmt": "CCD {index} (SMT Yok)",
+    "performanceCores": "Performans Çekirdekleri (P-Core)",
+    "efficiencyCores": "Verimlilik Çekirdekleri (E-Core)",
+    "noSmt": "SMT Yok (Ana İş Parçacıkları)",
+    "logicalCores": "{count} Mantıksal Çekirdek",
+    "badge": {
+      "ccd": "CCD {index}",
+      "ccdNoSmt": "CCD {index} · -SMT",
+      "pCore": "P-Core",
+      "eCore": "E-Core",
+      "noSmt": "No SMT",
+      "custom": "{count}C",
+      "mixedShort": "CPU · {count}",
+      "singleHint": "CPU Kümeleri: {target}",
+      "groupHint": "{count}/{total} işlemde CPU Kümesi: {target}",
+      "mixedHint": "{count}/{total} işlemde farklı CPU Kümeleri"
+    }
   }
 }

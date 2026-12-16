@@ -500,6 +500,24 @@
       },
       "separator": ". ",
       "sentence": "{parts}."
+    },
+    "cpuSet": {
+      "label": "Jeux de CPU pour {name}",
+      "keep": "Conserver les jeux de CPU",
+      "option": "Jeux de CPU : {target}"
+    },
+    "scheduling": {
+      "title": "Planification CPU intelligente",
+      "desc": "Déporte automatiquement les processus d'arrière-plan gourmands vers le CCD secondaire ou les cœurs E, puis restaure les valeurs par défaut après le jeu.",
+      "statusActive": "Planification jeu active ({games}) ; {count} processus déportés.",
+      "statusStandby": "En attente d'un jeu doté d'une règle CPU ; déport en veille.",
+      "statusAlways": "Déport en arrière-plan actif ; {count} processus déportés.",
+      "onlyWhenGame": "Déporter uniquement pendant une règle de jeu active",
+      "threshold": "Seuil de charge CPU",
+      "thresholdOption": "CPU ≥ {percent}%",
+      "target": "Cible de déport",
+      "targetAuto": "Auto (CCD secondaire / Cœurs E)",
+      "restore": "Restaurer les jeux de CPU après la fermeture du jeu"
     }
   },
   "update": {
