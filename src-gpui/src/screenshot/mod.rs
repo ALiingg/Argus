@@ -48,8 +48,16 @@ pub fn start() {
     let spawned = std::thread::Builder::new()
         .name("argus-screenshot".into())
         .spawn(|| {
-            overlay::run_overlay_session();
-            SESSION_ACTIVE.store(false, Ordering::Release);
+            struct SessionGuard;
+            impl Drop for SessionGuard {
+                fn drop(&mut self) {
+                    SESSION_ACTIVE.store(false, Ordering::Release);
+                }
+            }
+            let _guard = SessionGuard;
+            if let Err(payload) = std::panic::catch_unwind(overlay::run_overlay_session) {
+                log::error!("screenshot overlay session panicked: {payload:?}");
+            }
         });
     if spawned.is_err() {
         SESSION_ACTIVE.store(false, Ordering::Release);

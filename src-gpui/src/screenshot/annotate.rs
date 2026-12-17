@@ -448,7 +448,7 @@ fn draw_vector_annotation(
             let px = -uy;
             let py = ux;
 
-            let head_len = (width * 4.2).clamp(14.0, len * 0.45);
+            let head_len = (width * 4.2).max(14.0).min(len * 0.55);
             let head_half_w = head_len * 0.48;
             let neck_half_w = (width * 0.65).max(1.5);
             let tail_half_w = (width * 0.28).max(0.8);
@@ -780,8 +780,8 @@ pub fn draw_gdi_text(
     if text.trim().is_empty() || buf_w <= 0 || buf_h <= 0 {
         return;
     }
-    let max_w = (clip.right - x).clamp(40, buf_w).max(40);
-    let max_h = (clip.bottom - y).clamp(font_px + 8, buf_h).max(font_px + 8);
+    let max_w = (clip.right - x).min(buf_w).max(40);
+    let max_h = (clip.bottom - y).min(buf_h).max(font_px + 8);
     let Some((tw, th, alpha_mask)) = rasterize_text_alpha(text, font_px, max_w, max_h, false) else {
         return;
     };
@@ -1016,5 +1016,44 @@ mod tests {
         let idx = (10 * 64 + 30) * 4;
         assert!(buf[idx + 2] > 180, "expected red channel painted on rect border");
         assert_eq!(buf[idx + 3], 255);
+    }
+
+    #[test]
+    fn short_arrows_and_tiny_text_crops_never_panic() {
+        let mut buf = vec![128u8; 24 * 24 * 4];
+        let anns = vec![
+            // Very short arrows that previously tripped f32::clamp(14.0, len * 0.45)
+            Annotation::Arrow {
+                x0: 10.0,
+                y0: 10.0,
+                x1: 12.5,
+                y1: 10.0,
+                color: PALETTE[0],
+                width: 4.0,
+            },
+            Annotation::Arrow {
+                x0: 4.0,
+                y0: 4.0,
+                x1: 14.0,
+                y1: 14.0,
+                color: PALETTE[1],
+                width: 7.0,
+            },
+            Annotation::Text {
+                x: 2.0,
+                y: 2.0,
+                text: "A".into(),
+                color: PALETTE[2],
+                font_px: 28,
+            },
+            Annotation::Step {
+                x: 12.0,
+                y: 12.0,
+                number: 1,
+                color: PALETTE[0],
+                radius: 14.0,
+            },
+        ];
+        render_annotations(&mut buf, 24, 24, 0.0, 0.0, &anns, None);
     }
 }

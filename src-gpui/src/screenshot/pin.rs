@@ -294,6 +294,21 @@ unsafe extern "system" fn pin_wnd_proc(
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> LRESULT {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        pin_wnd_proc_inner(hwnd, msg, wparam, lparam)
+    })) {
+        Ok(res) => res,
+        Err(payload) => {
+            log::error!("screenshot pin wnd_proc panicked: {payload:?}");
+            unsafe {
+                let _ = ReleaseCapture();
+            }
+            LRESULT(0)
+        }
+    }
+}
+
+fn pin_wnd_proc_inner(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     match msg {
         WM_ERASEBKGND => LRESULT(1),
         WM_SETCURSOR => {

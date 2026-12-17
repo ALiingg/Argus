@@ -343,7 +343,9 @@ pub fn run_overlay_session() {
                 let vk = msg.wParam.0 as u16;
                 let ctrl = GetAsyncKeyState(i32::from(VK_CONTROL.0)) < 0;
                 let handled = ACTIVE_OVERLAY.with(|slot| {
-                    let mut borrow = slot.borrow_mut();
+                    let Ok(mut borrow) = slot.try_borrow_mut() else {
+                        return false;
+                    };
                     let Some(st) = borrow.as_mut() else {
                         return false;
                     };
@@ -906,6 +908,27 @@ unsafe extern "system" fn overlay_wnd_proc(
     wparam: WPARAM,
     lparam: LPARAM,
 ) -> LRESULT {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        overlay_wnd_proc_inner(hwnd, msg, wparam, lparam)
+    })) {
+        Ok(res) => res,
+        Err(payload) => {
+            log::error!("screenshot overlay wnd_proc panicked: {payload:?}");
+            unsafe {
+                let _ = ReleaseCapture();
+                let _ = DestroyWindow(hwnd);
+            }
+            LRESULT(0)
+        }
+    }
+}
+
+fn overlay_wnd_proc_inner(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
     let lx = (lparam.0 & 0xFFFF) as i16 as i32;
     let ly = ((lparam.0 >> 16) & 0xFFFF) as i16 as i32;
 
@@ -914,7 +937,8 @@ unsafe extern "system" fn overlay_wnd_proc(
         WM_CTLCOLOREDIT => {
             let hdc = HDC(wparam.0 as *mut _);
             ACTIVE_OVERLAY.with(|slot| {
-                if let Some(ref st) = *slot.borrow()
+                if let Ok(borrow) = slot.try_borrow()
+                    && let Some(ref st) = *borrow
                     && let Some(ref edit) = st.text_edit
                 {
                     let c = edit.color;
@@ -932,7 +956,9 @@ unsafe extern "system" fn overlay_wnd_proc(
         }
         WM_SETCURSOR => {
             let cursor_id = ACTIVE_OVERLAY.with(|slot| {
-                let borrow = slot.borrow();
+                let Ok(borrow) = slot.try_borrow() else {
+                    return IDC_CROSS;
+                };
                 let Some(st) = borrow.as_ref() else {
                     return IDC_CROSS;
                 };
@@ -972,7 +998,9 @@ unsafe extern "system" fn overlay_wnd_proc(
             let mut ps = PAINTSTRUCT::default();
             let hdc = unsafe { BeginPaint(hwnd, &mut ps) };
             ACTIVE_OVERLAY.with(|slot| {
-                if let Some(st) = slot.borrow_mut().as_mut() {
+                if let Ok(mut borrow) = slot.try_borrow_mut()
+                    && let Some(st) = borrow.as_mut()
+                {
                     st.render_frame();
                     unsafe {
                         let _ = BitBlt(
@@ -994,7 +1022,9 @@ unsafe extern "system" fn overlay_wnd_proc(
         }
         WM_LBUTTONDOWN => {
             ACTIVE_OVERLAY.with(|slot| {
-                let mut borrow = slot.borrow_mut();
+                let Ok(mut borrow) = slot.try_borrow_mut() else {
+                    return;
+                };
                 let Some(st) = borrow.as_mut() else { return };
                 st.cursor_x = lx;
                 st.cursor_y = ly;
@@ -1155,7 +1185,9 @@ unsafe extern "system" fn overlay_wnd_proc(
         }
         WM_MOUSEMOVE => {
             ACTIVE_OVERLAY.with(|slot| {
-                let mut borrow = slot.borrow_mut();
+                let Ok(mut borrow) = slot.try_borrow_mut() else {
+                    return;
+                };
                 let Some(st) = borrow.as_mut() else { return };
                 st.cursor_x = lx.clamp(0, st.desktop.width - 1);
                 st.cursor_y = ly.clamp(0, st.desktop.height - 1);
@@ -1283,7 +1315,9 @@ unsafe extern "system" fn overlay_wnd_proc(
         }
         WM_LBUTTONUP => {
             ACTIVE_OVERLAY.with(|slot| {
-                let mut borrow = slot.borrow_mut();
+                let Ok(mut borrow) = slot.try_borrow_mut() else {
+                    return;
+                };
                 let Some(st) = borrow.as_mut() else { return };
                 unsafe {
                     let _ = ReleaseCapture();
@@ -1333,7 +1367,9 @@ unsafe extern "system" fn overlay_wnd_proc(
         }
         WM_LBUTTONDBLCLK => {
             ACTIVE_OVERLAY.with(|slot| {
-                let mut borrow = slot.borrow_mut();
+                let Ok(mut borrow) = slot.try_borrow_mut() else {
+                    return;
+                };
                 let Some(st) = borrow.as_mut() else { return };
                 if st.phase == Phase::Editing
                     && st.tool == ToolKind::Select
@@ -1348,7 +1384,9 @@ unsafe extern "system" fn overlay_wnd_proc(
         }
         WM_RBUTTONUP => {
             ACTIVE_OVERLAY.with(|slot| {
-                let mut borrow = slot.borrow_mut();
+                let Ok(mut borrow) = slot.try_borrow_mut() else {
+                    return;
+                };
                 let Some(st) = borrow.as_mut() else { return };
                 if st.text_edit.is_some() {
                     st.cancel_text_edit();
@@ -1377,7 +1415,9 @@ unsafe extern "system" fn overlay_wnd_proc(
             let shift = unsafe { GetAsyncKeyState(i32::from(VK_SHIFT.0)) < 0 };
 
             ACTIVE_OVERLAY.with(|slot| {
-                let mut borrow = slot.borrow_mut();
+                let Ok(mut borrow) = slot.try_borrow_mut() else {
+                    return;
+                };
                 let Some(st) = borrow.as_mut() else { return };
 
                 if vk == VK_ESCAPE.0 {
