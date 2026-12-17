@@ -443,7 +443,7 @@
     }
   },
   "rules": {
-    "title": "程序启动时自动设置优先级或效率模式",
+    "title": "程序启动时自动设置 CPU 集、优先级或效率模式",
     "desc": "保存后对正在运行的进程立即生效。也可在进程列表中右键单击进程，选择“添加规则”。",
     "placeholder": "程序名，例如 chrome.exe",
     "add": "添加",
@@ -464,7 +464,7 @@
     "delete": "删除规则",
     "deleteLabel": "删除 {name} 的规则",
     "summary": {
-      "noAction": "选择要应用的优先级或效率模式。",
+      "noAction": "选择要应用的 CPU 集、优先级或效率模式。",
       "disabled": "已停用。",
       "notSeen": "尚未检测到该程序。",
       "applied": "已应用于 {count} 个进程",
@@ -489,7 +489,25 @@
       "thresholdOption": "CPU ≥ {percent}%",
       "target": "后台分流目标",
       "targetAuto": "自动（副 CCD / 能效核）",
-      "restore": "游戏退出后恢复默认 CPU 集"
+      "restore": "游戏退出后恢复默认 CPU 集",
+      "defaultPreset": "未匹配进程默认 CPU 集",
+      "defaultPresetNone": "不限制（系统默认）"
+    },
+    "gameFolders": {
+      "title": "游戏目录自动匹配",
+      "desc": "下列目录内启动的游戏进程会自动绑定到目标 CPU 集，并触发后台高占用分流。",
+      "configured": "已配置 {count} 个游戏目录；目录内游戏启动时会自动绑定 CPU 集并触发后台分流。",
+      "scan": "扫描游戏目录",
+      "add": "添加目录…",
+      "preset": "游戏目标 CPU 集",
+      "presetAuto": "自动（推荐游戏核心）",
+      "empty": "尚未添加游戏目录。点击“扫描游戏目录”自动识别 Steam / Epic / Battlestate 等常见游戏库，或手动添加目录。",
+      "remove": "移除目录",
+      "removeLabel": "移除游戏目录 {path}",
+      "added": "已添加游戏目录：{path}",
+      "exists": "该目录已在游戏目录列表中",
+      "scanAdded": "扫描并新增了 {count} 个游戏目录",
+      "scanNone": "未发现新的游戏目录"
     }
   },
   "update": {

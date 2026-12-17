@@ -130,6 +130,7 @@ impl Desktop {
                 self.overlay.busy.remove("pick");
                 let AppReply::OptionalText(Some(path)) = reply else {
                     self.overlay.busy.remove("pickHistory");
+                    self.overlay.busy.remove("pickGameFolder");
                     return;
                 };
                 let path = path.as_str();
@@ -154,7 +155,17 @@ impl Desktop {
                         self.perf.history_move_to = Some(path.to_owned());
                         self.perf.history_move_records = true;
                     }
+                    // A game library folder for automatic CCD matching.
+                    None if self.overlay.busy.remove("pickGameFolder") => {
+                        self.add_game_folders(vec![path.to_owned()], false, window, cx);
+                    }
                     _ => {}
+                }
+            }
+            PendingCommand::Unit("detect_game_folders") => {
+                self.overlay.busy.remove("scanGameFolders");
+                if let AppReply::TextList(folders) = reply {
+                    self.add_game_folders(folders.clone(), true, window, cx);
                 }
             }
             PendingCommand::Unit("run_task") => {
@@ -265,6 +276,11 @@ impl Desktop {
             PendingCommand::Unit("pick_path") => {
                 self.overlay.busy.remove("pick");
                 self.overlay.busy.remove("pickHistory");
+                self.overlay.busy.remove("pickGameFolder");
+                self.notify_toast(ToastKind::Error, message);
+            }
+            PendingCommand::Unit("detect_game_folders") => {
+                self.overlay.busy.remove("scanGameFolders");
                 self.notify_toast(ToastKind::Error, message);
             }
             PendingCommand::Unit("find_lockers") => {

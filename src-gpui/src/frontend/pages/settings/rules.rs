@@ -8,7 +8,7 @@ use argus_core::rules::{CpuSchedulingPolicy, ProcessRule, RuleStats};
 use super::super::section_rail::SectionCard;
 use super::*;
 use crate::frontend::backend::settings_edit;
-use crate::frontend::widgets::{ButtonExt, Field, Tone};
+use crate::frontend::widgets::{ButtonExt, Field, ToastKind, Tone};
 
 /// The priorities a rule can give, highest first, each with the text that
 /// names it.
@@ -48,13 +48,21 @@ impl Desktop {
                 .unwrap_or_default()
                 .as_nanos()
         );
+        let default_game_preset = self
+            .snapshot
+            .as_ref()
+            .and_then(|s| s.hardware.cpu.default_game_preset());
         let rule = ProcessRule {
             id: id.clone(),
             name,
             enabled: true,
             priority: None,
-            efficiency: Some(true),
-            cpu_set: None,
+            efficiency: if default_game_preset.is_some() {
+                None
+            } else {
+                Some(true)
+            },
+            cpu_set: default_game_preset,
         };
         // Shown once saved; a rule the program has already is shown instead.
         self.nav.focus_rule = Some((id, Instant::now()));
@@ -62,6 +70,74 @@ impl Desktop {
         input.update(cx, |state, cx| state.set_value("", window, cx));
         self.overlay.errors.remove("ruleDraft");
         cx.notify();
+    }
+
+    pub(in crate::frontend) fn add_game_folders(
+        &mut self,
+        folders: Vec<String>,
+        from_scan: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let mut additions = Vec::new();
+        let existing: Vec<String> = self
+            .held
+            .settings
+            .cpu_scheduling
+            .game_folders
+            .iter()
+            .map(|f| argus_core::rules::normalize_game_folder_display(f).to_lowercase())
+            .collect();
+        for raw in folders {
+            let clean = argus_core::rules::normalize_game_folder_display(&raw);
+            if clean.is_empty() {
+                continue;
+            }
+            let lower = clean.to_lowercase();
+            if existing.contains(&lower)
+                || additions
+                    .iter()
+                    .any(|added: &String| added.to_lowercase() == lower)
+            {
+                continue;
+            }
+            additions.push(clean);
+        }
+        if additions.is_empty() {
+            self.notify_toast(
+                ToastKind::Info,
+                label(if from_scan {
+                    "settings.rules.gameFolders.scanNone"
+                } else {
+                    "settings.rules.gameFolders.exists"
+                }),
+            );
+            return;
+        }
+        let added_count = additions.len();
+        let first = additions[0].clone();
+        self.update_cpu_scheduling(
+            move |policy| {
+                for folder in &additions {
+                    let lower = folder.to_lowercase();
+                    if !policy
+                        .game_folders
+                        .iter()
+                        .any(|f| argus_core::rules::normalize_game_folder_display(f).to_lowercase() == lower)
+                    {
+                        policy.game_folders.push(folder.clone());
+                    }
+                }
+            },
+            window,
+            cx,
+        );
+        let toast = if from_scan {
+            tr!("settings.rules.gameFolders.scanAdded", count = added_count)
+        } else {
+            tr!("settings.rules.gameFolders.added", path = first)
+        };
+        self.notify_toast(ToastKind::Success, toast);
     }
 
     /// Saves the rules with `change` made to the rule `id`.
@@ -260,6 +336,45 @@ impl Desktop {
                     cx,
                 ),
             ));
+            let default_select = {
+                let mut opts: Vec<Option<CpuSetPreset>> = vec![None];
+                for preset in &cpu_presets {
+                    opts.push(Some(preset.clone()));
+                }
+                if let Some(current_default) = &policy.default_preset
+                    && !opts.iter().any(|o| o.as_ref() == Some(current_default))
+                {
+                    opts.push(Some(current_default.clone()));
+                }
+                let labels = opts
+                    .iter()
+                    .map(|opt| match opt {
+                        None => label("settings.rules.scheduling.defaultPresetNone"),
+                        Some(preset) => Self::cpu_set_label(preset),
+                    })
+                    .collect();
+                let current = opts
+                    .iter()
+                    .position(|o| o.as_ref() == policy.default_preset.as_ref());
+                self.select(
+                    "cpu-scheduling-default",
+                    label("settings.rules.scheduling.defaultPreset"),
+                    labels,
+                    current,
+                    false,
+                    move |this, index, window, cx| {
+                        if let Some(choice) = opts.get(index).cloned() {
+                            this.update_cpu_scheduling(
+                                move |policy| policy.default_preset = choice.clone(),
+                                window,
+                                cx,
+                            );
+                        }
+                    },
+                    cx,
+                )
+            };
+            rows.push(sub_row("settings.rules.scheduling.defaultPreset", default_select));
             div().flex().flex_col().gap(px(8.)).children(rows).into_any_element()
         };
         cards.push(SectionCard::new(
@@ -279,8 +394,211 @@ impl Desktop {
                 label("settings.rules.scheduling.threshold"),
                 label("settings.rules.scheduling.target"),
                 label("settings.rules.scheduling.restore"),
+                label("settings.rules.scheduling.defaultPreset"),
+                "CCD".to_owned(),
             ],
         ));
+        let game_folders_card = {
+            let scanning = self.overlay.busy.contains("scanGameFolders");
+            let picking = self.overlay.busy.contains("pickGameFolder");
+            let scan_btn = self
+                .btn(
+                    "game-folders-scan",
+                    label("settings.rules.gameFolders.scan"),
+                    None,
+                    Tone::Plain,
+                )
+                .inert(scanning)
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.overlay.busy.insert("scanGameFolders".into());
+                    this.request(
+                        crate::app_command::AppCommand::DetectGameFolders,
+                        None,
+                        crate::app_command::RequestMeta::default(),
+                        window,
+                        cx,
+                    );
+                }))
+                .into_any_element();
+            let add_btn = self
+                .btn(
+                    "game-folders-add",
+                    label("settings.rules.gameFolders.add"),
+                    None,
+                    Tone::Plain,
+                )
+                .inert(picking)
+                .on_click(cx.listener(|this, _, window, cx| {
+                    this.overlay.busy.insert("pickGameFolder".into());
+                    this.request(
+                        crate::app_command::AppCommand::PickPath {
+                            folder: true,
+                            task: None,
+                        },
+                        None,
+                        crate::app_command::RequestMeta::default(),
+                        window,
+                        cx,
+                    );
+                }))
+                .into_any_element();
+            let game_preset_select = {
+                let mut opts: Vec<Option<CpuSetPreset>> = vec![None];
+                for preset in &cpu_presets {
+                    opts.push(Some(preset.clone()));
+                }
+                if let Some(current_game) = &policy.game_preset
+                    && !opts.iter().any(|o| o.as_ref() == Some(current_game))
+                {
+                    opts.push(Some(current_game.clone()));
+                }
+                let labels = opts
+                    .iter()
+                    .map(|opt| match opt {
+                        None => label("settings.rules.gameFolders.presetAuto"),
+                        Some(preset) => Self::cpu_set_label(preset),
+                    })
+                    .collect();
+                let current = opts
+                    .iter()
+                    .position(|o| o.as_ref() == policy.game_preset.as_ref());
+                self.select(
+                    "game-folders-preset",
+                    label("settings.rules.gameFolders.preset"),
+                    labels,
+                    current,
+                    false,
+                    move |this, index, window, cx| {
+                        if let Some(choice) = opts.get(index).cloned() {
+                            this.update_cpu_scheduling(
+                                move |policy| policy.game_preset = choice.clone(),
+                                window,
+                                cx,
+                            );
+                        }
+                    },
+                    cx,
+                )
+            };
+            let mut folder_rows: Vec<AnyElement> = vec![
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(12.))
+                    .child(
+                        div()
+                            .text_size(theme::font(12.))
+                            .text_color(p.muted)
+                            .child(label("settings.rules.gameFolders.preset")),
+                    )
+                    .child(game_preset_select)
+                    .into_any_element(),
+            ];
+            if policy.game_folders.is_empty() {
+                folder_rows.push(
+                    div()
+                        .text_size(theme::font(12.))
+                        .text_color(p.muted)
+                        .child(label("settings.rules.gameFolders.empty"))
+                        .into_any_element(),
+                );
+            } else {
+                for (idx, folder) in policy.game_folders.iter().enumerate() {
+                    let remove_target = folder.clone();
+                    let display_path = folder.clone();
+                    let remove_btn = self
+                        .btn_small(
+                            format!("game-folder-remove-{idx}"),
+                            "",
+                            Some("DismissIcon"),
+                            Tone::Ghost,
+                        )
+                        .accessibility_label(tr!(
+                            "settings.rules.gameFolders.removeLabel",
+                            path = display_path
+                        ))
+                        .tooltip(|window, cx| {
+                            widgets::tooltip(
+                                label("settings.rules.gameFolders.remove"),
+                                window,
+                                cx,
+                            )
+                        })
+                        .on_click(cx.listener(move |this, _, window, cx| {
+                            let target = remove_target.clone();
+                            this.update_cpu_scheduling(
+                                move |policy| {
+                                    policy.game_folders.retain(|f| !f.eq_ignore_ascii_case(&target));
+                                },
+                                window,
+                                cx,
+                            );
+                        }))
+                        .into_any_element();
+                    folder_rows.push(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .gap(px(8.))
+                            .px(px(8.))
+                            .py(px(4.))
+                            .rounded(px(4.))
+                            .bg(p.layer)
+                            .border_1()
+                            .border_color(p.stroke)
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .overflow_hidden()
+                                    .whitespace_nowrap()
+                                    .text_ellipsis()
+                                    .text_size(theme::font(12.))
+                                    .text_color(p.ink)
+                                    .child(display_path),
+                            )
+                            .child(remove_btn)
+                            .into_any_element(),
+                    );
+                }
+            }
+            let subtitle = if policy.game_folders.is_empty() {
+                label("settings.rules.gameFolders.desc")
+            } else {
+                tr!(
+                    "settings.rules.gameFolders.configured",
+                    count = policy.game_folders.len()
+                )
+            };
+            SectionCard::new(
+                self.setting_card(
+                    "gameFolders",
+                    self.glyph("FolderIcon"),
+                    label("settings.rules.gameFolders.title"),
+                    Some(subtitle.into_any_element()),
+                    None,
+                    vec![scan_btn, add_btn],
+                    Some(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(6.))
+                            .children(folder_rows)
+                            .into_any_element(),
+                    ),
+                ),
+                [
+                    label("settings.rules.gameFolders.title"),
+                    label("settings.rules.gameFolders.desc"),
+                    label("settings.rules.gameFolders.preset"),
+                    "CCD".to_owned(),
+                    "Steam".to_owned(),
+                ],
+            )
+        };
+        cards.push(game_folders_card);
         let input = self.inline_input(
             "ruleDraft",
             "",

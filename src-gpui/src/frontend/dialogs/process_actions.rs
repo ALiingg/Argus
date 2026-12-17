@@ -128,7 +128,11 @@ impl Desktop {
                 .and_then(Value::as_array)
                 .is_some_and(Vec::is_empty);
         let batch_priority = if kind == "cpuSet" {
-            Some(json!({ "label": cpu_set_label, "reset": cpu_set_reset }))
+            Some(json!({
+                "label": cpu_set_label,
+                "reset": cpu_set_reset,
+                "ruleSaved": boolean(args, "ruleSaved"),
+            }))
         } else {
             priority
         };
@@ -375,6 +379,12 @@ impl Desktop {
                     .and_then(|v| v.get("reset"))
                     .and_then(Value::as_bool)
                     .unwrap_or(false);
+                let rule_saved = batch
+                    .priority
+                    .as_ref()
+                    .and_then(|v| v.get("ruleSaved"))
+                    .and_then(Value::as_bool)
+                    .unwrap_or(false);
                 if failed.len() == total {
                     (
                         ToastKind::Error,
@@ -405,6 +415,15 @@ impl Desktop {
                             &[("name", &name), ("count", &total)],
                         ),
                         2500,
+                    )
+                } else if rule_saved {
+                    (
+                        ToastKind::Success,
+                        argus_core::i18n::format(
+                            "actions.cpuSet.ruleSaved",
+                            &[("name", &name), ("target", &target_label)],
+                        ),
+                        3000,
                     )
                 } else {
                     (
@@ -545,17 +564,35 @@ impl Desktop {
                 .and_then(model::priority_class)
                 .filter(|p| *p != "normal" && PRIORITIES.contains(p))
                 .and_then(|p| serde_json::from_value(json!(p)).ok());
+            let efficiency = if process.as_ref().is_some_and(|p| p.efficiency) {
+                Some(true)
+            } else {
+                None
+            };
+            let current_cpu_set = process
+                .as_ref()
+                .filter(|p| !p.cpu_sets.is_empty())
+                .and_then(|p| {
+                    this.snapshot
+                        .as_ref()
+                        .and_then(|s| s.hardware.cpu.match_preset(&p.cpu_sets))
+                });
+            let cpu_set = current_cpu_set.or_else(|| {
+                if priority.is_none() && efficiency.is_none() {
+                    this.snapshot
+                        .as_ref()
+                        .and_then(|s| s.hardware.cpu.default_game_preset())
+                } else {
+                    None
+                }
+            });
             let rule = argus_core::rules::ProcessRule {
                 id: id.clone(),
                 name: name.clone(),
                 enabled: true,
                 priority,
-                efficiency: if process.as_ref().is_some_and(|p| p.efficiency) {
-                    Some(true)
-                } else {
-                    None
-                },
-                cpu_set: None,
+                efficiency,
+                cpu_set,
             };
             // Shown once saved; a rule the program has by then is shown
             // instead.
@@ -580,6 +617,55 @@ impl Desktop {
         } else {
             create(self, window, cx);
         }
+    }
+
+    /// Applies the chosen CPU Set preset immediately to the running process(es)
+    /// AND saves or updates a persistent per-process rule for its executable name.
+    pub(super) fn save_cpu_set_rule(
+        &mut self,
+        args: &Value,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let exe_name = text(args, "exeName").trim().to_owned();
+        let Ok(preset) = serde_json::from_value::<argus_core::hardware::CpuSetPreset>(
+            args["cpuSetPreset"].clone(),
+        ) else {
+            return;
+        };
+        if !exe_name.is_empty() {
+            let id = format!(
+                "native-{}",
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap_or_default()
+                    .as_nanos()
+            );
+            let preset_for_rule = preset.clone();
+            let exe_for_rule = exe_name.clone();
+            let edit = crate::frontend::backend::settings_edit::rules(move |rules| {
+                if let Some(existing) = rules
+                    .iter_mut()
+                    .find(|r| model::same_executable_name(&r.name, &exe_for_rule))
+                {
+                    existing.cpu_set = Some(preset_for_rule.clone());
+                    existing.enabled = true;
+                } else {
+                    rules.push(argus_core::rules::ProcessRule {
+                        id: id.clone(),
+                        name: exe_for_rule.clone(),
+                        enabled: true,
+                        priority: None,
+                        efficiency: None,
+                        cpu_set: Some(preset_for_rule.clone()),
+                    });
+                }
+            });
+            self.edit_settings(edit, window, cx);
+        }
+        let mut batch_args = args.clone();
+        batch_args["ruleSaved"] = json!(true);
+        self.process_batch("cpuSet", &batch_args, window, cx);
     }
 
     /// Writes a memory dump of the process in `args` off the UI thread. A

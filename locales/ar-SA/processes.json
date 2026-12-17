@@ -452,7 +452,9 @@
     "copyColumn": "نسخ «{column}»",
     "columnWhat": "«{column}»",
     "details": "التفاصيل",
-    "cpuSet": "مجموعات CPU"
+    "cpuSet": "مجموعات CPU",
+    "cpuSetSaveRule": "قاعدة دائمة: {target}",
+    "manageRules": "إدارة قواعد CCD والعمليات…"
   },
   "tree": {
     "expandAll": "توسيع الكل",

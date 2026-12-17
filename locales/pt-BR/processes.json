@@ -440,7 +440,9 @@
     "copyColumn": "Copiar “{column}”",
     "columnWhat": "“{column}”",
     "details": "Detalhes",
-    "cpuSet": "Conjuntos de CPU"
+    "cpuSet": "Conjuntos de CPU",
+    "cpuSetSaveRule": "Regra permanente: {target}",
+    "manageRules": "Gerenciar regras de CCD e processos…"
   },
   "tree": {
     "expandAll": "Expandir tudo",

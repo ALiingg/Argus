@@ -407,7 +407,9 @@
     "copyColumn": "複製「{column}」",
     "columnWhat": "「{column}」",
     "details": "詳細資料",
-    "cpuSet": "CPU 集"
+    "cpuSet": "CPU 集",
+    "cpuSetSaveRule": "永久規則：{target}",
+    "manageRules": "管理 CCD 與處理程序規則…"
   },
   "tree": {
     "expandAll": "全部展開",

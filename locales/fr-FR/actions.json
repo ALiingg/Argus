@@ -315,6 +315,7 @@
       "refused": "Argus n’autorise pas cette modification pour ce processus.",
       "serviceOutdated": "Accès refusé. La version du service privilégié est incompatible ; mettez le service à jour et réessayez.",
       "notFound": "{name} est déjà terminé."
-    }
+    },
+    "ruleSaved": "{name} défini sur {target} et enregistré comme règle permanente"
   }
 }

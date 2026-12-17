@@ -424,7 +424,9 @@
     "copyColumn": "复制“{column}”",
     "columnWhat": "“{column}”",
     "details": "详细信息",
-    "cpuSet": "CPU 集"
+    "cpuSet": "CPU 集",
+    "cpuSetSaveRule": "永久规则：{target}",
+    "manageRules": "管理 CCD 与进程规则…"
   },
   "tree": {
     "expandAll": "展开所有",

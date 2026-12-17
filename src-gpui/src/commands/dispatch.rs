@@ -261,6 +261,9 @@ pub fn execute(host: &Host, command: AppCommand) -> Result<AppReply, HostActionE
         AppCommand::SchedulingStatus => {
             Ok(AppReply::SchedulingStatus(commands::scheduling_status(app)))
         }
+        AppCommand::DetectGameFolders => Ok(AppReply::TextList(
+            argus_core::rules::detect_common_game_folders(),
+        )),
         AppCommand::HistoryRange => Ok(AppReply::HistoryRange(commands::history_range(dir))),
         AppCommand::HistoryPoints {
             from,

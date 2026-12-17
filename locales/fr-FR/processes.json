@@ -440,7 +440,9 @@
     "copyColumn": "Copier « {column} »",
     "columnWhat": "« {column} »",
     "details": "Détails",
-    "cpuSet": "Jeux de CPU"
+    "cpuSet": "Jeux de CPU",
+    "cpuSetSaveRule": "Règle permanente : {target}",
+    "manageRules": "Gérer les règles CCD et de processus…"
   },
   "tree": {
     "expandAll": "Tout développer",

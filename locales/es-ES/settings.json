@@ -459,7 +459,7 @@
     }
   },
   "rules": {
-    "title": "Establecer automáticamente la prioridad o el modo de eficiencia al iniciar un programa",
+    "title": "Establecer automáticamente el conjunto de CPU, prioridad o modo Eficiencia al iniciar",
     "desc": "Las reglas guardadas se aplican de inmediato a los procesos en ejecución. También puede hacer clic derecho en un proceso y seleccionar «Añadir regla».",
     "placeholder": "Nombre del programa, p. ej., chrome.exe",
     "add": "Añadir",
@@ -480,7 +480,7 @@
     "delete": "Eliminar regla",
     "deleteLabel": "Eliminar la regla para {name}",
     "summary": {
-      "noAction": "Elija la prioridad o el modo de eficiencia que se aplicará.",
+      "noAction": "Elija un conjunto de CPU, prioridad o modo Eficiencia para aplicar.",
       "disabled": "Deshabilitado.",
       "notSeen": "El programa aún no ha sido detectado.",
       "applied": {
@@ -517,7 +517,25 @@
       "thresholdOption": "CPU ≥ {percent}%",
       "target": "Destino de descarga",
       "targetAuto": "Automático (CCD secundario / E-Core)",
-      "restore": "Restaurar conjuntos de CPU predeterminados al cerrar el juego"
+      "restore": "Restaurar conjuntos de CPU predeterminados al cerrar el juego",
+      "defaultPreset": "Conjunto de CPU predeterminado para procesos sin regla",
+      "defaultPresetNone": "Sin restricciones (predeterminado del sistema)"
+    },
+    "gameFolders": {
+      "title": "Emparejar carpetas de juegos automáticamente",
+      "desc": "Los juegos iniciados desde estas carpetas se asignan automáticamente al conjunto de CPU objetivo y activan la descarga en segundo plano.",
+      "configured": "{count} carpetas de juegos configuradas; los juegos iniciados en ellas reciben automáticamente el conjunto de CPU objetivo.",
+      "scan": "Buscar carpetas de juegos",
+      "add": "Añadir carpeta…",
+      "preset": "Conjunto de CPU objetivo para juegos",
+      "presetAuto": "Automático (núcleos recomendados para juegos)",
+      "empty": "Aún no hay carpetas de juegos. Haga clic en «Buscar carpetas de juegos» para detectar bibliotecas de Steam, Epic o Battlestate, o añada una manualmente.",
+      "remove": "Quitar carpeta",
+      "removeLabel": "Quitar carpeta de juegos {path}",
+      "added": "Carpeta de juegos añadida: {path}",
+      "exists": "Esa carpeta ya está en la lista de carpetas de juegos",
+      "scanAdded": "Se detectaron y añadieron {count} carpetas de juegos",
+      "scanNone": "No se encontraron nuevas carpetas de juegos"
     }
   },
   "update": {

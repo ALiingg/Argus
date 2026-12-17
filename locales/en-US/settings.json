@@ -455,7 +455,7 @@
     }
   },
   "rules": {
-    "title": "Set priority or efficiency mode when a program starts",
+    "title": "Automatically set CPU Set, priority, or Efficiency mode on launch",
     "desc": "Saved rules apply to running processes right away. Rules can also be added by right-clicking a process in the list and selecting Add rule.",
     "placeholder": "Program name, e.g. chrome.exe",
     "add": "Add",
@@ -476,7 +476,7 @@
     "delete": "Delete rule",
     "deleteLabel": "Delete the rule for {name}",
     "summary": {
-      "noAction": "Choose a priority or efficiency mode to apply.",
+      "noAction": "Choose a CPU Set, priority, or Efficiency mode to apply.",
       "disabled": "Disabled.",
       "notSeen": "The program hasn't been detected yet.",
       "applied": {
@@ -510,7 +510,25 @@
       "thresholdOption": "CPU ≥ {percent}%",
       "target": "Offload target",
       "targetAuto": "Auto (Secondary CCD / E-Cores)",
-      "restore": "Restore default CPU Sets after game exits"
+      "restore": "Restore default CPU Sets after game exits",
+      "defaultPreset": "Default CPU Set for unmatched processes",
+      "defaultPresetNone": "Unrestricted (system default)"
+    },
+    "gameFolders": {
+      "title": "Auto-match game folders",
+      "desc": "Games launched from these folders are automatically pinned to the target CPU Set and trigger background offloading.",
+      "configured": "{count} game folders configured; games launched inside are pinned to the target CPU Set and trigger background offloading.",
+      "scan": "Scan game folders",
+      "add": "Add folder…",
+      "preset": "Target CPU Set for games",
+      "presetAuto": "Auto (recommended game cores)",
+      "empty": "No game folders configured yet. Click “Scan game folders” to detect Steam, Epic, Battlestate, and other libraries, or add a folder manually.",
+      "remove": "Remove folder",
+      "removeLabel": "Remove game folder {path}",
+      "added": "Added game folder: {path}",
+      "exists": "That folder is already in the game folders list",
+      "scanAdded": "Detected and added {count} game folders",
+      "scanNone": "No new game folders found"
     }
   },
   "update": {

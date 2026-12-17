@@ -455,7 +455,7 @@
     }
   },
   "rules": {
-    "title": "Bir program başladığında öncelik veya verimlilik modu ayarla",
+    "title": "Başlatıldığında CPU kümesi, öncelik veya Verimlilik modunu otomatik ayarla",
     "desc": "Kaydedilen kurallar çalışan işlemlere hemen uygulanır. Kurallar, listede bir işleme sağ tıklayıp Kural ekle seçilerek de eklenebilir.",
     "placeholder": "Program adı, ör. chrome.exe",
     "add": "Ekle",
@@ -476,7 +476,7 @@
     "delete": "Kuralı sil",
     "deleteLabel": "{name} kuralını sil",
     "summary": {
-      "noAction": "Uygulanacak bir öncelik veya verimlilik modu seçin.",
+      "noAction": "Uygulanacak bir CPU kümesi, öncelik veya Verimlilik modu seçin.",
       "disabled": "Devre dışı.",
       "notSeen": "Program henüz algılanmadı.",
       "applied": {
@@ -510,7 +510,25 @@
       "thresholdOption": "CPU ≥ {percent}%",
       "target": "Aktarım hedefi",
       "targetAuto": "Otomatik (İkincil CCD / E-Çekirdekler)",
-      "restore": "Oyun kapandıktan sonra varsayılan CPU Kümelerini geri yükle"
+      "restore": "Oyun kapandıktan sonra varsayılan CPU Kümelerini geri yükle",
+      "defaultPreset": "Eşleşmeyen işlemler için varsayılan CPU kümesi",
+      "defaultPresetNone": "Kısıtlamasız (sistem varsayılanı)"
+    },
+    "gameFolders": {
+      "title": "Oyun klasörlerini otomatik eşleştir",
+      "desc": "Bu klasörlerden başlatılan oyunlar otomatik olarak hedef CPU kümesine sabitlenir ve arka plan aktarımını etkinleştirir.",
+      "configured": "{count} oyun klasörü yapılandırıldı; içindeki oyunlar başlatıldığında hedef CPU kümesine sabitlenir.",
+      "scan": "Oyun klasörlerini tara",
+      "add": "Klasör ekle…",
+      "preset": "Oyunlar için hedef CPU kümesi",
+      "presetAuto": "Otomatik (önerilen oyun çekirdekleri)",
+      "empty": "Henüz oyun klasörü eklenmedi. Steam, Epic, Battlestate gibi kitaplıkları algılamak için “Oyun klasörlerini tara”ya tıklayın veya elle klasör ekleyin.",
+      "remove": "Klasörü kaldır",
+      "removeLabel": "{path} oyun klasörünü kaldır",
+      "added": "Oyun klasörü eklendi: {path}",
+      "exists": "Bu klasör zaten oyun klasörleri listesinde",
+      "scanAdded": "{count} oyun klasörü algılandı ve eklendi",
+      "scanNone": "Yeni oyun klasörü bulunamadı"
     }
   },
   "update": {

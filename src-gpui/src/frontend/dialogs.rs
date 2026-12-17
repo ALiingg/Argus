@@ -141,6 +141,10 @@ impl Desktop {
                 self.process_batch(kind, &args, window, cx);
                 return;
             }
+            "saveCpuSetRule" => {
+                self.save_cpu_set_rule(&args, window, cx);
+                return;
+            }
             // Resuming is harmless; suspending asks first.
             "suspend" if !boolean(&args, "on") => {
                 self.process_batch("suspend", &args, window, cx);

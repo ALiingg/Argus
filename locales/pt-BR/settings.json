@@ -459,7 +459,7 @@
     }
   },
   "rules": {
-    "title": "Definir prioridade ou modo de eficiência ao iniciar um programa",
+    "title": "Definir automaticamente conjunto de CPU, prioridade ou modo Eficiência ao iniciar",
     "desc": "As regras salvas entram em vigor imediatamente nos processos em execução. Também é possível adicionar regras clicando com o botão direito em um processo na lista e selecionando “Adicionar regra”.",
     "placeholder": "Nome do programa, ex.: chrome.exe",
     "add": "Adicionar",
@@ -480,7 +480,7 @@
     "delete": "Excluir regra",
     "deleteLabel": "Excluir regra para {name}",
     "summary": {
-      "noAction": "Escolha uma prioridade ou um modo de eficiência para aplicar.",
+      "noAction": "Escolha um conjunto de CPU, prioridade ou modo Eficiência para aplicar.",
       "disabled": "Desativada.",
       "notSeen": "O programa ainda não foi detectado.",
       "applied": {
@@ -517,7 +517,25 @@
       "thresholdOption": "CPU ≥ {percent}%",
       "target": "Destino do desvio",
       "targetAuto": "Automático (CCD secundário / E-Cores)",
-      "restore": "Restaurar conjuntos de CPU padrão após sair do jogo"
+      "restore": "Restaurar conjuntos de CPU padrão após sair do jogo",
+      "defaultPreset": "Conjunto de CPU padrão para processos sem regra",
+      "defaultPresetNone": "Sem restrições (padrão do sistema)"
+    },
+    "gameFolders": {
+      "title": "Associar pastas de jogos automaticamente",
+      "desc": "Jogos iniciados nessas pastas são fixados automaticamente ao conjunto de CPU de destino e ativam o descarregamento em segundo plano.",
+      "configured": "{count} pastas de jogos configuradas; jogos iniciados nelas recebem automaticamente o conjunto de CPU de destino.",
+      "scan": "Procurar pastas de jogos",
+      "add": "Adicionar pasta…",
+      "preset": "Conjunto de CPU de destino para jogos",
+      "presetAuto": "Automático (núcleos recomendados para jogos)",
+      "empty": "Nenhuma pasta de jogos configurada ainda. Clique em “Procurar pastas de jogos” para detectar Steam, Epic, Battlestate e outras bibliotecas, ou adicione manualmente.",
+      "remove": "Remover pasta",
+      "removeLabel": "Remover pasta de jogos {path}",
+      "added": "Pasta de jogos adicionada: {path}",
+      "exists": "Essa pasta já está na lista de pastas de jogos",
+      "scanAdded": "{count} pastas de jogos detectadas e adicionadas",
+      "scanNone": "Nenhuma nova pasta de jogos encontrada"
     }
   },
   "update": {

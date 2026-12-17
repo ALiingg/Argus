@@ -459,7 +459,7 @@
     }
   },
   "rules": {
-    "title": "Définir automatiquement la priorité ou le mode d’efficacité au démarrage d’un programme",
+    "title": "Définir automatiquement le jeu CPU, la priorité ou le mode Efficacité au lancement",
     "desc": "Les règles enregistrées s’appliquent immédiatement aux processus en cours d’exécution. Des règles peuvent également être ajoutées en cliquant avec le bouton droit sur un processus dans la liste et en sélectionnant Ajouter une règle.",
     "placeholder": "Nom du programme, par ex. chrome.exe",
     "add": "Ajouter",
@@ -480,7 +480,7 @@
     "delete": "Supprimer la règle",
     "deleteLabel": "Supprimer la règle pour {name}",
     "summary": {
-      "noAction": "Choisissez la priorité ou le mode d’efficacité à appliquer.",
+      "noAction": "Choisissez un jeu CPU, une priorité ou un mode Efficacité à appliquer.",
       "disabled": "Désactivé.",
       "notSeen": "Le programme n’a pas encore été détecté.",
       "applied": {
@@ -517,7 +517,25 @@
       "thresholdOption": "CPU ≥ {percent}%",
       "target": "Cible de déport",
       "targetAuto": "Auto (CCD secondaire / Cœurs E)",
-      "restore": "Restaurer les jeux de CPU après la fermeture du jeu"
+      "restore": "Restaurer les jeux de CPU après la fermeture du jeu",
+      "defaultPreset": "Jeu CPU par défaut pour les processus non associés",
+      "defaultPresetNone": "Sans restriction (défaut système)"
+    },
+    "gameFolders": {
+      "title": "Association automatique des dossiers de jeux",
+      "desc": "Les jeux lancés depuis ces dossiers sont automatiquement assignés au jeu CPU cible et activent le délestage d’arrière-plan.",
+      "configured": "{count} dossiers de jeux configurés ; les jeux lancés dedans reçoivent automatiquement le jeu CPU cible.",
+      "scan": "Analyser les dossiers de jeux",
+      "add": "Ajouter un dossier…",
+      "preset": "Jeu CPU cible pour les jeux",
+      "presetAuto": "Automatique (cœurs recommandés pour les jeux)",
+      "empty": "Aucun dossier de jeux configuré. Cliquez sur « Analyser les dossiers de jeux » pour détecter Steam, Epic, Battlestate, etc., ou ajoutez-en un manuellement.",
+      "remove": "Retirer le dossier",
+      "removeLabel": "Retirer le dossier de jeux {path}",
+      "added": "Dossier de jeux ajouté : {path}",
+      "exists": "Ce dossier figure déjà dans la liste des dossiers de jeux",
+      "scanAdded": "{count} dossiers de jeux détectés et ajoutés",
+      "scanNone": "Aucun nouveau dossier de jeux trouvé"
     }
   },
   "update": {

@@ -444,7 +444,9 @@
     "copyColumn": "Копіювати «{column}»",
     "columnWhat": "«{column}»",
     "details": "Докладні відомості",
-    "cpuSet": "Набори CPU"
+    "cpuSet": "Набори CPU",
+    "cpuSetSaveRule": "Постійне правило: {target}",
+    "manageRules": "Керування правилами CCD та процесів…"
   },
   "tree": {
     "expandAll": "Розгорнути все",

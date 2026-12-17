@@ -436,7 +436,9 @@
     "copyColumn": "„{column}“ kopieren",
     "columnWhat": "„{column}“",
     "details": "Details",
-    "cpuSet": "CPU-Sets"
+    "cpuSet": "CPU-Sets",
+    "cpuSetSaveRule": "Dauerhafte Regel: {target}",
+    "manageRules": "CCD- & Prozessregeln verwalten…"
   },
   "tree": {
     "expandAll": "Alle erweitern",

@@ -291,6 +291,7 @@
       "refused": "Argus lässt diese Änderung für diesen Prozess nicht zu.",
       "serviceOutdated": "Zugriff verweigert. Die Version des privilegierten Dienstes ist nicht kompatibel; aktualisieren Sie den Dienst und versuchen Sie es erneut.",
       "notFound": "{name} wurde bereits beendet."
-    }
+    },
+    "ruleSaved": "{name} auf {target} gesetzt und als dauerhafte Regel gespeichert"
   }
 }

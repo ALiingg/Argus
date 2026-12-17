@@ -436,7 +436,9 @@
     "copyColumn": "“{column}” kopyala",
     "columnWhat": "“{column}”",
     "details": "Ayrıntılar",
-    "cpuSet": "CPU Kümeleri"
+    "cpuSet": "CPU Kümeleri",
+    "cpuSetSaveRule": "Kalıcı kural: {target}",
+    "manageRules": "CCD ve işlem kurallarını yönet…"
   },
   "tree": {
     "expandAll": "Tümünü genişlet",

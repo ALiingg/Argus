@@ -315,6 +315,7 @@
       "refused": "O Argus não permite esta alteração para este processo.",
       "serviceOutdated": "Acesso negado. A versão do serviço privilegiado é incompatível; atualize o serviço e tente novamente.",
       "notFound": "{name} já foi encerrado."
-    }
+    },
+    "ruleSaved": "{name} definido para {target} e salvo como regra permanente"
   }
 }

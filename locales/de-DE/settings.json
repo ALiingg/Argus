@@ -455,7 +455,7 @@
     }
   },
   "rules": {
-    "title": "Priorität oder Effizienzmodus beim Programmstart automatisch festlegen",
+    "title": "CPU-Set, Priorität oder Effizienzmodus beim Start automatisch festlegen",
     "desc": "Gespeicherte Regeln gelten sofort für laufende Prozesse. Regeln können auch hinzugefügt werden, indem Sie mit der rechten Maustaste auf einen Prozess in der Liste klicken und Regel hinzufügen auswählen.",
     "placeholder": "Programmname, z. B. chrome.exe",
     "add": "Hinzufügen",
@@ -476,7 +476,7 @@
     "delete": "Regel löschen",
     "deleteLabel": "Regel für {name} löschen",
     "summary": {
-      "noAction": "Wählen Sie die anzuwendende Priorität oder den Effizienzmodus.",
+      "noAction": "Wählen Sie ein CPU-Set, eine Priorität oder den Effizienzmodus aus.",
       "disabled": "Deaktiviert.",
       "notSeen": "Das Programm wurde noch nicht erkannt.",
       "applied": {
@@ -510,7 +510,25 @@
       "thresholdOption": "CPU ≥ {percent}%",
       "target": "Auslagerungsziel",
       "targetAuto": "Auto (Zweiter CCD / E-Kerne)",
-      "restore": "Standard-CPU-Sets nach Spielende wiederherstellen"
+      "restore": "Standard-CPU-Sets nach Spielende wiederherstellen",
+      "defaultPreset": "Standard-CPU-Set für nicht zugeordnete Prozesse",
+      "defaultPresetNone": "Unbeschränkt (Systemstandard)"
+    },
+    "gameFolders": {
+      "title": "Spieleordner automatisch zuordnen",
+      "desc": "Spiele aus diesen Ordnern werden automatisch dem Ziel-CPU-Set zugewiesen und aktivieren die Hintergrund-Auslagerung.",
+      "configured": "{count} Spieleordner konfiguriert; darin gestartete Spiele erhalten automatisch das Ziel-CPU-Set.",
+      "scan": "Spieleordner suchen",
+      "add": "Ordner hinzufügen…",
+      "preset": "Ziel-CPU-Set für Spiele",
+      "presetAuto": "Automatisch (empfohlene Spielekerne)",
+      "empty": "Noch keine Spieleordner vorhanden. Klicken Sie auf „Spieleordner suchen“ für Steam, Epic, Battlestate usw., oder fügen Sie manuell einen Ordner hinzu.",
+      "remove": "Ordner entfernen",
+      "removeLabel": "Spieleordner {path} entfernen",
+      "added": "Spieleordner hinzugefügt: {path}",
+      "exists": "Dieser Ordner ist bereits in der Spieleordner-Liste",
+      "scanAdded": "{count} Spieleordner erkannt und hinzugefügt",
+      "scanNone": "Keine neuen Spieleordner gefunden"
     }
   },
   "update": {

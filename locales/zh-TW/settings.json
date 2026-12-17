@@ -421,7 +421,7 @@
     }
   },
   "rules": {
-    "title": "程式啟動時自動設定優先順序或效率模式",
+    "title": "程式啟動時自動設定 CPU 集、優先權或效率模式",
     "desc": "儲存後對執行中的處理程序立即生效。亦可在處理程序清單中按一下滑鼠右鍵，選取「新增規則」。",
     "placeholder": "程式名稱，例如 chrome.exe",
     "add": "新增",
@@ -442,7 +442,7 @@
     "delete": "刪除規則",
     "deleteLabel": "刪除 {name} 的規則",
     "summary": {
-      "noAction": "選擇要套用的優先順序或效率模式。",
+      "noAction": "請選擇要套用的 CPU 集、優先權或效率模式。",
       "disabled": "已停用。",
       "notSeen": "尚未偵測到該程式。",
       "applied": "已套用於 {count} 個處理程序",
@@ -467,7 +467,25 @@
       "thresholdOption": "CPU ≥ {percent}%",
       "target": "背景分流目標",
       "targetAuto": "自動（副 CCD / 效率核心）",
-      "restore": "遊戲結束後還原預設 CPU 集"
+      "restore": "遊戲結束後還原預設 CPU 集",
+      "defaultPreset": "未符合處理程序的預設 CPU 集",
+      "defaultPresetNone": "不限制（系統預設）"
+    },
+    "gameFolders": {
+      "title": "遊戲資料夾自動符合",
+      "desc": "下列資料夾內啟動的遊戲處理程序會自動綁定至目標 CPU 集，並觸發背景高負載分流。",
+      "configured": "已設定 {count} 個遊戲資料夾；資料夾內遊戲啟動時會自動綁定 CPU 集並觸發背景分流。",
+      "scan": "掃描遊戲資料夾",
+      "add": "新增資料夾…",
+      "preset": "遊戲目標 CPU 集",
+      "presetAuto": "自動（建議遊戲核心）",
+      "empty": "尚未新增遊戲資料夾。按一下「掃描遊戲資料夾」自動偵測 Steam / Epic / Battlestate 等遊戲庫，或手動新增。",
+      "remove": "移除資料夾",
+      "removeLabel": "移除遊戲資料夾 {path}",
+      "added": "已新增遊戲資料夾：{path}",
+      "exists": "該資料夾已在遊戲資料夾清單中",
+      "scanAdded": "掃描並新增了 {count} 個遊戲資料夾",
+      "scanNone": "未發現新的遊戲資料夾"
     }
   },
   "update": {

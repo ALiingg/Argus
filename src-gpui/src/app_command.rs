@@ -687,6 +687,7 @@ pub enum AppCommand {
     },
     RuleStats,
     SchedulingStatus,
+    DetectGameFolders,
     HistoryRange,
     HistoryPoints {
         from: i64,
@@ -915,6 +916,7 @@ pub enum AppReply {
     DiskDetails(Box<DiskDetails>),
     Text(String),
     OptionalText(Option<String>),
+    TextList(Vec<String>),
     Settings(SettingsView),
     PrivilegedServiceStatus(ServiceStatus),
     AdministratorStatus(argus_service::admin::Status),
@@ -960,6 +962,7 @@ impl AppReply {
             Self::DiskDetails(v) => serde_json::to_value(v).expect("serializable disk details"),
             Self::Text(v) | Self::SensorDriverForeign(v) => Value::String(v),
             Self::OptionalText(v) => serde_json::to_value(v).expect("serializable optional text"),
+            Self::TextList(v) => serde_json::to_value(v).expect("serializable text list"),
             Self::Settings(v) => serde_json::to_value(v).expect("serializable settings view"),
             Self::PrivilegedServiceStatus(v) => {
                 serde_json::to_value(v).expect("serializable service status")
@@ -1038,6 +1041,9 @@ impl AppReply {
                 .map_err(|_| decode_err()),
             "registered_debugger" | "pick_path" => serde_json::from_value(value)
                 .map(Self::OptionalText)
+                .map_err(|_| decode_err()),
+            "detect_game_folders" => serde_json::from_value(value)
+                .map(Self::TextList)
                 .map_err(|_| decode_err()),
             "get_settings"
             | "set_language"
@@ -1198,6 +1204,7 @@ impl AppCommand {
             Self::SetCpuScheduling { .. } => "set_cpu_scheduling",
             Self::RuleStats => "rule_stats",
             Self::SchedulingStatus => "scheduling_status",
+            Self::DetectGameFolders => "detect_game_folders",
             Self::HistoryRange => "history_range",
             Self::HistoryPoints { .. } => "history_points",
             Self::HistoryEvents { .. } => "history_events",
@@ -1453,6 +1460,7 @@ impl AppCommand {
                 | Self::UpdateStatus
                 | Self::RuleStats
                 | Self::SchedulingStatus
+                | Self::DetectGameFolders
         )
     }
 

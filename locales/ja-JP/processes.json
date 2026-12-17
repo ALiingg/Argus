@@ -432,7 +432,9 @@
     "copyColumn": "「{column}」をコピー",
     "columnWhat": "「{column}」",
     "details": "詳細",
-    "cpuSet": "CPU セット"
+    "cpuSet": "CPU セット",
+    "cpuSetSaveRule": "永続ルール: {target}",
+    "manageRules": "CCD とプロセスルールを管理…"
   },
   "tree": {
     "expandAll": "すべて展開",

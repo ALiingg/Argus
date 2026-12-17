@@ -224,6 +224,22 @@ impl CpuInfo {
         self.performance_cores > 0 && (self.efficiency_cores + self.low_power_cores) > 0
     }
 
+    /// Best default target for foreground / game workloads: prefers 3D V-Cache CCD
+    /// on X3D multi-CCD CPUs, else CCD 0 on multi-CCD CPUs, else P-cores on hybrid CPUs.
+    pub fn default_game_preset(&self) -> Option<CpuSetPreset> {
+        if self.ccds.len() > 1 {
+            if self.has_x3d_vcache() {
+                Some(CpuSetPreset::X3dCcd)
+            } else {
+                Some(CpuSetPreset::Ccd { index: 0 })
+            }
+        } else if self.has_hybrid_cores() {
+            Some(CpuSetPreset::PerformanceCores)
+        } else {
+            None
+        }
+    }
+
     /// Best default offload target for background / non-game workloads:
     /// prefers non-X3D CCD on multi-CCD CPUs, else E-cores on hybrid CPUs.
     pub fn default_offload_preset(&self) -> Option<CpuSetPreset> {

@@ -164,6 +164,7 @@ struct Target {
     pid: u32,
     created: ProcessBirthMs,
     name: Arc<str>,
+    path: Option<Arc<str>>,
     cpu: f32,
     windows_core: bool,
 }
@@ -242,7 +243,7 @@ impl RuleRunner {
                     if current != version {
                         engine.set_rules((*rules).clone());
                         engine.set_policy(policy.clone());
-                        engine.reset_executor();
+                        engine.reset_rule_stats();
                         version = current;
                     }
                     if rules.iter().any(|r| r.enabled && r.has_actions()) || policy.is_active() {
@@ -257,6 +258,7 @@ impl RuleRunner {
                             pid: p.pid,
                             create_time: p.created,
                             name: p.name.as_ref(),
+                            path: p.path.as_deref(),
                             cpu: p.cpu,
                             windows_core: p.windows_core,
                         }),
@@ -346,6 +348,7 @@ impl RuleRunner {
                     pid: p.pid,
                     created: p.create_time,
                     name: p.name.clone(),
+                    path: p.path.clone(),
                     cpu: p.cpu,
                     windows_core: p.windows_core,
                 })
@@ -556,6 +559,7 @@ mod tests {
             pid,
             created: ProcessBirthMs::from_raw(10),
             name: "EXAMPLE.EXE".into(),
+            path: None,
             cpu: 0.0,
             windows_core: false,
         }

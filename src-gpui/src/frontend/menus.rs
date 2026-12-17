@@ -2060,19 +2060,69 @@ impl Desktop {
                     }),
                 )
                 .checked(is_default)];
-                for preset in presets {
-                    let ids = cpu_info.resolve_cpu_set_ids(&preset);
+                for preset in &presets {
+                    let ids = cpu_info.resolve_cpu_set_ids(preset);
                     if ids.is_empty() {
                         continue;
                     }
-                    let text = Self::cpu_set_label(&preset);
+                    let text = Self::cpu_set_label(preset);
                     let mut args = with("cpuSetIds", json!(ids));
                     args["cpuSetLabel"] = json!(text);
                     sub.push(
                         MenuItem::new(text, FrontendAction::Dialog("cpuSet".into(), args))
-                            .checked(active_preset.as_ref() == Some(&preset)),
+                            .checked(active_preset.as_ref() == Some(preset)),
                     );
                 }
+                let single_exe = members
+                    .first()
+                    .map(|m| m.name.as_ref())
+                    .filter(|name| {
+                        !name.is_empty()
+                            && members
+                                .iter()
+                                .all(|m| model::same_executable_name(&m.name, name))
+                    });
+                if let Some(exe_name) = single_exe {
+                    let mut quick_rules = Vec::new();
+                    if let Some(game_preset) = cpu_info.default_game_preset() {
+                        quick_rules.push(game_preset);
+                    }
+                    if let Some(offload_preset) = cpu_info.default_offload_preset()
+                        && !quick_rules.contains(&offload_preset)
+                    {
+                        quick_rules.push(offload_preset);
+                    }
+                    if !quick_rules.is_empty() {
+                        sub.push(MenuItem::separator());
+                        for preset in quick_rules {
+                            let ids = cpu_info.resolve_cpu_set_ids(&preset);
+                            if ids.is_empty() {
+                                continue;
+                            }
+                            let preset_text = Self::cpu_set_label(&preset);
+                            let mut args = with("cpuSetIds", json!(ids));
+                            args["cpuSetLabel"] = json!(preset_text);
+                            args["cpuSetPreset"] =
+                                serde_json::to_value(&preset).unwrap_or(Value::Null);
+                            args["exeName"] = json!(exe_name);
+                            sub.push(
+                                MenuItem::new(
+                                    tr!(
+                                        "processes.menu.cpuSetSaveRule",
+                                        target = preset_text
+                                    ),
+                                    FrontendAction::Dialog("saveCpuSetRule".into(), args),
+                                )
+                                .icon("BoltIcon"),
+                            );
+                        }
+                    }
+                }
+                sub.push(MenuItem::separator());
+                sub.push(MenuItem::new(
+                    label("processes.menu.manageRules"),
+                    FrontendAction::Dialog("rule".into(), Value::Null),
+                ));
                 items.push(
                     MenuItem::new(
                         label("processes.menu.cpuSet"),
@@ -2600,7 +2650,8 @@ mod tests {
             .iter()
             .find(|item| item.icon.as_deref() == Some("CpuIcon"))
             .expect("CPU Set submenu should be present on dual-CCD CPU");
-        assert_eq!(cpu_menu.children.len(), 5);
+        // 5 instant items (default + 4 presets) + sep + 2 quick permanent rules + sep + manage rules
+        assert_eq!(cpu_menu.children.len(), 10);
         assert!(matches!(
             &cpu_menu.children[0].action,
             FrontendAction::Dialog(kind, args)
@@ -2610,6 +2661,15 @@ mod tests {
             &cpu_menu.children[1].action,
             FrontendAction::Dialog(kind, args)
                 if kind == "cpuSet" && args["cpuSetIds"].as_array().is_some_and(|a| a.len() == 16)
+        ));
+        assert!(matches!(
+            &cpu_menu.children[6].action,
+            FrontendAction::Dialog(kind, args)
+                if kind == "saveCpuSetRule" && args["exeName"] == json!("Game.exe")
+        ));
+        assert!(matches!(
+            &cpu_menu.children[9].action,
+            FrontendAction::Dialog(kind, _) if kind == "rule"
         ));
     }
 

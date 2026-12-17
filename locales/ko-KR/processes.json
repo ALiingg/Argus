@@ -424,7 +424,9 @@
     "copyColumn": "‘{column}’ 복사",
     "columnWhat": "‘{column}’",
     "details": "세부 정보",
-    "cpuSet": "CPU 세트"
+    "cpuSet": "CPU 세트",
+    "cpuSetSaveRule": "영구 규칙: {target}",
+    "manageRules": "CCD 및 프로세스 규칙 관리…"
   },
   "tree": {
     "expandAll": "모두 펼치기",

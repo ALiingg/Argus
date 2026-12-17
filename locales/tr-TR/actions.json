@@ -291,6 +291,7 @@
       "refused": "Argus bu işlem için bu değişikliğe izin vermiyor.",
       "serviceOutdated": "Erişim reddedildi. Ayrıcalıklı hizmet sürümü uyumsuz; hizmeti güncelleyip tekrar deneyin.",
       "notFound": "{name} zaten sonlanmış."
-    }
+    },
+    "ruleSaved": "{name}, {target} olarak ayarlandı ve kalıcı kural olarak kaydedildi"
   }
 }

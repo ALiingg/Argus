@@ -444,7 +444,9 @@
     "copyColumn": "Копировать «{column}»",
     "columnWhat": "«{column}»",
     "details": "Сведения",
-    "cpuSet": "Наборы CPU"
+    "cpuSet": "Наборы CPU",
+    "cpuSetSaveRule": "Постоянное правило: {target}",
+    "manageRules": "Управление правилами CCD и процессов…"
   },
   "tree": {
     "expandAll": "Развернуть всё",

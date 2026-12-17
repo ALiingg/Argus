@@ -47,13 +47,13 @@ impl ProcessRule {
     }
 }
 
-/// Global CPU Set scheduling policy for unmatched / high-CPU background processes.
+/// Global CPU Set scheduling policy for game folders and unmatched / high-CPU background processes.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct CpuSchedulingPolicy {
     /// Move high-CPU unmatched background processes onto `offload_preset` (e.g. CCD 1 / E-cores).
     pub offload_high_cpu: bool,
-    /// Only offload while at least one running process matches a foreground-boost rule (e.g. X3D CCD).
+    /// Only offload while at least one running process matches a foreground-boost rule or game folder.
     pub only_when_game_running: bool,
     /// Total machine CPU % threshold above which a background process is offloaded.
     pub high_cpu_threshold: f32,
@@ -65,6 +65,12 @@ pub struct CpuSchedulingPolicy {
     pub default_preset: Option<CpuSetPreset>,
     /// Restore temporarily offloaded processes back to default once active game rules exit.
     pub restore_after_game: bool,
+    /// Root folders whose executables are automatically matched as games and pinned to `game_preset`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub game_folders: Vec<String>,
+    /// Target CPU Set preset for processes matched by `game_folders` (`None` = auto X3D / CCD 0 / P-cores).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub game_preset: Option<CpuSetPreset>,
 }
 
 impl Default for CpuSchedulingPolicy {
@@ -76,14 +82,154 @@ impl Default for CpuSchedulingPolicy {
             offload_preset: None,
             default_preset: None,
             restore_after_game: true,
+            game_folders: Vec::new(),
+            game_preset: None,
         }
     }
 }
 
 impl CpuSchedulingPolicy {
     pub fn is_active(&self) -> bool {
-        self.offload_high_cpu || self.default_preset.is_some()
+        self.offload_high_cpu || self.default_preset.is_some() || !self.game_folders.is_empty()
     }
+}
+
+/// Normalizes a folder path for display/storage (trims whitespace and trailing slashes, preserves drive root).
+pub fn normalize_game_folder_display(path: &str) -> String {
+    let trimmed = path.trim().replace('/', "\\");
+    let stripped = trimmed.trim_end_matches('\\');
+    if stripped.len() == 2 && stripped.as_bytes()[1] == b':' {
+        format!("{stripped}\\")
+    } else {
+        stripped.to_owned()
+    }
+}
+
+fn normalize_folder_prefix(path: &str) -> Option<String> {
+    let clean = normalize_game_folder_display(path);
+    if clean.is_empty() {
+        return None;
+    }
+    let mut lower = clean.to_lowercase();
+    if !lower.ends_with('\\') {
+        lower.push('\\');
+    }
+    Some(lower)
+}
+
+fn path_in_folders(path: &str, normalized_prefixes: &[String]) -> bool {
+    if normalized_prefixes.is_empty() || path.is_empty() {
+        return false;
+    }
+    let lower = path.replace('/', "\\").to_lowercase();
+    normalized_prefixes
+        .iter()
+        .any(|prefix| lower.starts_with(prefix.as_str()))
+}
+
+fn is_game_helper_exe(lower_name: &str) -> bool {
+    const SUBSTRINGS: &[&str] = &[
+        "crashhandler",
+        "crashreport",
+        "cefsubprocess",
+        "webhelper",
+        "beservice",
+        "battleye",
+        "easyanticheat",
+        "eac_launcher",
+        "unins",
+        "uninstall",
+        "vcredist",
+        "vc_redist",
+        "dxsetup",
+        "bsglauncher",
+        "epicwebhelper",
+        "steamwebhelper",
+        "redist",
+    ];
+    SUBSTRINGS.iter().any(|s| lower_name.contains(s))
+}
+
+fn parse_steam_library_vdf(contents: &str) -> Vec<String> {
+    let mut paths = Vec::new();
+    for line in contents.lines() {
+        let trimmed = line.trim();
+        let Some(rest) = trimmed.strip_prefix("\"path\"") else {
+            continue;
+        };
+        let rest = rest.trim_start();
+        let Some(rest) = rest.strip_prefix('"') else {
+            continue;
+        };
+        let Some(end) = rest.find('"') else {
+            continue;
+        };
+        let raw = rest[..end].replace("\\\\", "\\");
+        let common = std::path::PathBuf::from(&raw)
+            .join("steamapps")
+            .join("common");
+        if common.is_dir() {
+            paths.push(normalize_game_folder_display(&common.to_string_lossy()));
+        }
+    }
+    paths
+}
+
+/// Scans well-known Windows game library directories (Steam, Epic, Battlestate, Xbox, Riot, etc.)
+/// that currently exist on disk. Pure filesystem checks (no WMI).
+pub fn detect_common_game_folders() -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    let mut seen: HashSet<String> = HashSet::new();
+    let mut push_if_dir = |candidate: std::path::PathBuf| {
+        if !candidate.is_dir() {
+            return;
+        }
+        let norm = normalize_game_folder_display(&candidate.to_string_lossy());
+        let key = norm.to_lowercase();
+        if !norm.is_empty() && seen.insert(key) {
+            found.push(norm);
+        }
+    };
+
+    // Parse Steam libraryfolders.vdf from standard install locations first.
+    for vdf in [
+        r"C:\Program Files (x86)\Steam\steamapps\libraryfolders.vdf",
+        r"C:\Program Files\Steam\steamapps\libraryfolders.vdf",
+    ] {
+        if let Ok(text) = std::fs::read_to_string(vdf) {
+            for common in parse_steam_library_vdf(&text) {
+                push_if_dir(std::path::PathBuf::from(common));
+            }
+        }
+    }
+
+    // Probe common per-drive game library roots on existing drives.
+    for drive in 'C'..='Z' {
+        let root = format!("{drive}:\\");
+        if !std::path::Path::new(&root).exists() {
+            continue;
+        }
+        for rel in [
+            r"Program Files (x86)\Steam\steamapps\common",
+            r"Program Files\Steam\steamapps\common",
+            r"Steam\steamapps\common",
+            r"SteamLibrary\steamapps\common",
+            r"Program Files\Epic Games",
+            r"Epic Games",
+            r"Battlestate Games",
+            r"Program Files\Battlestate Games",
+            r"XboxGames",
+            r"Riot Games",
+            r"GOG Games",
+            r"Program Files (x86)\Ubisoft\Ubisoft Game Launcher\games",
+            r"Program Files\EA Games",
+            r"EA Games",
+        ] {
+            push_if_dir(std::path::Path::new(&root).join(rel));
+        }
+    }
+
+    found
 }
 
 /// Live scheduling state reported back to the UI by [`RuleRunner`].
@@ -112,6 +258,7 @@ pub struct RuleProcess<'a> {
     pub pid: u32,
     pub create_time: ProcessBirthMs,
     pub name: &'a str,
+    pub path: Option<&'a str>,
     pub cpu: f32,
     pub windows_core: bool,
 }
@@ -134,6 +281,8 @@ pub struct RuleEngine {
     by_name: HashMap<String, usize>,
     cpu_info: CpuInfo,
     policy: CpuSchedulingPolicy,
+    /// Normalized lowercase game-folder prefixes ending in `\`.
+    game_folder_prefixes: Vec<String>,
     /// Process instances already checked against explicit rules / default preset.
     seen: HashSet<(u32, ProcessBirthMs)>,
     scratch_seen: HashSet<(u32, ProcessBirthMs)>,
@@ -141,6 +290,8 @@ pub struct RuleEngine {
     offloaded: HashSet<(u32, ProcessBirthMs)>,
     /// Processes that already received `policy.default_preset`.
     default_applied: HashSet<(u32, ProcessBirthMs)>,
+    /// Processes that already received `policy.game_preset` via `game_folders`.
+    game_applied: HashSet<(u32, ProcessBirthMs)>,
     stats: HashMap<String, RuleStats>,
     status: SchedulingStatus,
     /// Check every process on the next call, not just new ones.
@@ -176,8 +327,18 @@ impl RuleEngine {
 
     pub fn set_policy(&mut self, policy: CpuSchedulingPolicy) {
         if self.policy != policy {
+            self.game_folder_prefixes = policy
+                .game_folders
+                .iter()
+                .filter_map(|p| normalize_folder_prefix(p))
+                .collect();
+            if policy.default_preset.is_some() {
+                self.default_applied.clear();
+            }
+            if !policy.game_folders.is_empty() && policy.game_preset != self.policy.game_preset {
+                self.game_applied.clear();
+            }
             self.policy = policy;
-            self.default_applied.clear();
             self.recheck = true;
         }
     }
@@ -226,6 +387,7 @@ impl RuleEngine {
                 pid: p.pid,
                 create_time: p.create_time,
                 name: p.name.as_ref(),
+                path: p.path.as_deref(),
                 cpu: p.cpu,
                 windows_core: p.windows_core,
             }),
@@ -247,6 +409,7 @@ impl RuleEngine {
                 pid,
                 create_time,
                 name,
+                path: None,
                 cpu: 0.0,
                 windows_core: false,
             }),
@@ -257,14 +420,20 @@ impl RuleEngine {
         );
     }
 
-    /// Evaluates explicit per-process rules plus dynamic background CPU Set offloading.
+    /// Evaluates explicit per-process rules, game-folder auto-matching, and
+    /// dynamic background CPU Set offloading.
     pub fn apply_scheduling_with<'a>(
         &mut self,
         processes: impl IntoIterator<Item = RuleProcess<'a>>,
         mut execute: impl FnMut(RuleAction<'_>, u32, ProcessBirthMs) -> Result<(), ActionError>,
     ) {
         let rows: Vec<RuleProcess<'a>> = processes.into_iter().collect();
-        if self.by_name.is_empty() && !self.policy.is_active() && self.offloaded.is_empty() {
+        if self.by_name.is_empty()
+            && !self.policy.is_active()
+            && self.offloaded.is_empty()
+            && self.default_applied.is_empty()
+            && self.game_applied.is_empty()
+        {
             self.seen.clear();
             if self.seen.capacity() > 64 {
                 self.seen.shrink_to_fit();
@@ -282,10 +451,22 @@ impl RuleEngine {
         self.scratch_seen.reserve(rows.len());
         let mut name_buf = String::new();
         let mut active_games: Vec<String> = Vec::new();
-        let mut matched_indices: Vec<Option<usize>> = Vec::with_capacity(rows.len());
+        let mut handled: Vec<bool> = Vec::with_capacity(rows.len());
         let mut normalized_names: Vec<String> = Vec::with_capacity(rows.len());
+        let mut current_folder_games: HashSet<(u32, ProcessBirthMs)> = HashSet::new();
 
-        // Pass 1: match explicit rules & detect whether any foreground-boost rule is running.
+        let game_ids: Vec<u32> = if !self.game_folder_prefixes.is_empty() {
+            self.policy
+                .game_preset
+                .clone()
+                .or_else(|| self.cpu_info.default_game_preset())
+                .map(|p| self.cpu_info.resolve_cpu_set_ids(&p))
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+
+        // Pass 1: match explicit rules & game folders, and detect active games.
         for proc in &rows {
             let key = (proc.pid, proc.create_time);
             self.scratch_seen.insert(key);
@@ -293,7 +474,9 @@ impl RuleEngine {
             let matched = self.by_name.get(&lower).copied();
             if let Some(i) = matched {
                 let rule = &self.rules[i];
-                if rule.is_foreground_boost() && !active_games.iter().any(|g| g.eq_ignore_ascii_case(proc.name)) {
+                if rule.is_foreground_boost()
+                    && !active_games.iter().any(|g| g.eq_ignore_ascii_case(proc.name))
+                {
                     active_games.push(proc.name.to_owned());
                 }
                 if self.recheck || !self.seen.contains(&key) {
@@ -314,11 +497,43 @@ impl RuleEngine {
                         Err(_) => stats.failed += 1,
                     }
                 }
-                // Explicit rule supersedes temporary offload / default tracking.
+                // Explicit rule supersedes folder auto-match / offload / default tracking.
                 self.offloaded.remove(&key);
                 self.default_applied.remove(&key);
+                self.game_applied.remove(&key);
+                handled.push(true);
+            } else if !self.game_folder_prefixes.is_empty()
+                && proc.pid > 4
+                && !proc.windows_core
+                && !protected_from_offload(&lower)
+                && !is_game_helper_exe(&lower)
+                && proc
+                    .path
+                    .is_some_and(|path| path_in_folders(path, &self.game_folder_prefixes))
+            {
+                current_folder_games.insert(key);
+                if !active_games.iter().any(|g| g.eq_ignore_ascii_case(proc.name)) {
+                    active_games.push(proc.name.to_owned());
+                }
+                if !game_ids.is_empty()
+                    && (self.recheck || !self.game_applied.contains(&key))
+                    && execute(
+                        RuleAction::SetCpuSets {
+                            cpu_sets: &game_ids,
+                        },
+                        proc.pid,
+                        proc.create_time,
+                    )
+                    .is_ok()
+                {
+                    self.game_applied.insert(key);
+                }
+                self.offloaded.remove(&key);
+                self.default_applied.remove(&key);
+                handled.push(true);
+            } else {
+                handled.push(false);
             }
-            matched_indices.push(matched);
             normalized_names.push(lower);
         }
 
@@ -345,6 +560,38 @@ impl RuleEngine {
         // Drop exited processes from tracking sets.
         self.offloaded.retain(|k| self.scratch_seen.contains(k));
         self.default_applied.retain(|k| self.scratch_seen.contains(k));
+        self.game_applied.retain(|k| self.scratch_seen.contains(k));
+
+        // Restore processes that were pinned via game_folders when their folder was removed.
+        let stale_games: Vec<(u32, ProcessBirthMs)> = self
+            .game_applied
+            .iter()
+            .copied()
+            .filter(|k| !current_folder_games.contains(k))
+            .collect();
+        for (pid, created) in stale_games {
+            self.game_applied.remove(&(pid, created));
+            let _ = execute(
+                RuleAction::SetCpuSets {
+                    cpu_sets: &default_ids,
+                },
+                pid,
+                created,
+            );
+            if !default_ids.is_empty() {
+                self.default_applied.insert((pid, created));
+            }
+        }
+
+        // If default_preset was cleared, restore previously default-pinned processes.
+        if default_ids.is_empty() && !self.default_applied.is_empty() {
+            let to_restore: Vec<(u32, ProcessBirthMs)> = self.default_applied.drain().collect();
+            for (pid, created) in to_restore {
+                if !self.offloaded.contains(&(pid, created)) {
+                    let _ = execute(RuleAction::SetCpuSets { cpu_sets: &[] }, pid, created);
+                }
+            }
+        }
 
         // If offloading is currently inactive, restore previously offloaded processes.
         if offload_ids.is_empty() && !self.offloaded.is_empty() {
@@ -368,7 +615,7 @@ impl RuleEngine {
         // Pass 2: dynamic high-CPU background offload and default preset for unmatched processes.
         let threshold = self.policy.high_cpu_threshold.max(0.1);
         for (idx, proc) in rows.iter().enumerate() {
-            if matched_indices[idx].is_some() {
+            if handled[idx] {
                 continue;
             }
             if proc.pid <= 4 || proc.windows_core || protected_from_offload(&normalized_names[idx]) {
@@ -433,12 +680,20 @@ impl RuleEngine {
         self.status.clone()
     }
 
+    /// Starts a fresh rule-stats accounting period without dropping dynamic
+    /// offload/default/game-folder restore tracking.
+    pub fn reset_rule_stats(&mut self) {
+        self.stats.clear();
+        self.recheck = true;
+    }
+
     /// A different executor (service started/stopped/restarted) starts a fresh
     /// accounting period and retries processes denied under the old rights.
     pub fn reset_executor(&mut self) {
         self.stats.clear();
         self.offloaded.clear();
         self.default_applied.clear();
+        self.game_applied.clear();
         self.recheck = true;
     }
 }
@@ -559,6 +814,8 @@ mod tests {
             offload_preset: None,
             default_preset: None,
             restore_after_game: true,
+            game_folders: Vec::new(),
+            game_preset: None,
         });
         engine.set_rules(vec![ProcessRule {
             id: "tarkov".into(),
@@ -579,6 +836,7 @@ mod tests {
                     pid: 100,
                     create_time: ProcessBirthMs::from_raw(10),
                     name: "EscapeFromTarkov.exe",
+                    path: Some(r"C:\Battlestate Games\EFT\EscapeFromTarkov.exe"),
                     cpu: 25.0,
                     windows_core: false,
                 },
@@ -586,6 +844,7 @@ mod tests {
                     pid: 200,
                     create_time: ProcessBirthMs::from_raw(20),
                     name: "chrome.exe",
+                    path: Some(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
                     cpu: 5.5,
                     windows_core: false,
                 },
@@ -593,6 +852,7 @@ mod tests {
                     pid: 300,
                     create_time: ProcessBirthMs::from_raw(30),
                     name: "notepad.exe",
+                    path: Some(r"C:\Windows\System32\notepad.exe"),
                     cpu: 0.1,
                     windows_core: false,
                 },
@@ -600,6 +860,7 @@ mod tests {
                     pid: 400,
                     create_time: ProcessBirthMs::from_raw(40),
                     name: "dwm.exe",
+                    path: Some(r"C:\Windows\System32\dwm.exe"),
                     cpu: 4.0,
                     windows_core: true,
                 },
@@ -630,6 +891,7 @@ mod tests {
                 pid: 200,
                 create_time: ProcessBirthMs::from_raw(20),
                 name: "chrome.exe",
+                path: Some(r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
                 cpu: 5.5,
                 windows_core: false,
             }],
@@ -643,5 +905,114 @@ mod tests {
         assert_eq!(offload_calls, vec![(200, Vec::<u32>::new())]);
         assert!(!engine.status().game_active);
         assert_eq!(engine.status().offloaded_count, 0);
+    }
+
+    #[test]
+    fn game_folder_auto_pins_x3d_and_triggers_offload_while_skipping_helpers() {
+        let info = dual_ccd_x3d_info();
+        let expected_ccd0 = info.resolve_cpu_set_ids(&CpuSetPreset::X3dCcd);
+        let expected_ccd1 = info.resolve_cpu_set_ids(&CpuSetPreset::Ccd { index: 1 });
+
+        let mut engine = RuleEngine::default();
+        engine.set_cpu_info(info);
+        engine.set_policy(CpuSchedulingPolicy {
+            offload_high_cpu: true,
+            only_when_game_running: true,
+            high_cpu_threshold: 2.0,
+            offload_preset: None,
+            default_preset: None,
+            restore_after_game: true,
+            game_folders: vec![r"D:\Games".into()],
+            game_preset: None,
+        });
+
+        let mut cpu_set_calls = Vec::new();
+        engine.apply_scheduling_with(
+            [
+                RuleProcess {
+                    pid: 10,
+                    create_time: ProcessBirthMs::from_raw(1),
+                    name: "Cyberpunk2077.exe",
+                    path: Some(r"D:\Games\Cyberpunk 2077\bin\x64\Cyberpunk2077.exe"),
+                    cpu: 30.0,
+                    windows_core: false,
+                },
+                RuleProcess {
+                    pid: 11,
+                    create_time: ProcessBirthMs::from_raw(2),
+                    name: "UnityCrashHandler64.exe",
+                    path: Some(r"D:\Games\SomeGame\UnityCrashHandler64.exe"),
+                    cpu: 0.2,
+                    windows_core: false,
+                },
+                RuleProcess {
+                    pid: 12,
+                    create_time: ProcessBirthMs::from_raw(3),
+                    name: "backup.exe",
+                    path: Some(r"D:\GamesBackup\backup.exe"),
+                    cpu: 6.0,
+                    windows_core: false,
+                },
+            ],
+            |action, pid, _| {
+                if let RuleAction::SetCpuSets { cpu_sets } = action {
+                    cpu_set_calls.push((pid, cpu_sets.to_vec()));
+                }
+                Ok(())
+            },
+        );
+
+        // Cyberpunk2077 auto-pinned to CCD 0; UnityCrashHandler skipped; GamesBackup treated as non-game and offloaded to CCD 1.
+        assert_eq!(
+            cpu_set_calls,
+            vec![(10, expected_ccd0), (12, expected_ccd1)]
+        );
+        assert!(engine.status().game_active);
+        assert_eq!(engine.status().active_games, vec!["Cyberpunk2077.exe"]);
+        assert_eq!(engine.status().offloaded_count, 1);
+
+        // Removing the game folder restores both the previously folder-pinned game and the offloaded app.
+        engine.set_policy(CpuSchedulingPolicy {
+            offload_high_cpu: true,
+            only_when_game_running: true,
+            high_cpu_threshold: 2.0,
+            offload_preset: None,
+            default_preset: None,
+            restore_after_game: true,
+            game_folders: Vec::new(),
+            game_preset: None,
+        });
+        cpu_set_calls.clear();
+        engine.apply_scheduling_with(
+            [
+                RuleProcess {
+                    pid: 10,
+                    create_time: ProcessBirthMs::from_raw(1),
+                    name: "Cyberpunk2077.exe",
+                    path: Some(r"D:\Games\Cyberpunk 2077\bin\x64\Cyberpunk2077.exe"),
+                    cpu: 30.0,
+                    windows_core: false,
+                },
+                RuleProcess {
+                    pid: 12,
+                    create_time: ProcessBirthMs::from_raw(3),
+                    name: "backup.exe",
+                    path: Some(r"D:\GamesBackup\backup.exe"),
+                    cpu: 6.0,
+                    windows_core: false,
+                },
+            ],
+            |action, pid, _| {
+                if let RuleAction::SetCpuSets { cpu_sets } = action {
+                    cpu_set_calls.push((pid, cpu_sets.to_vec()));
+                }
+                Ok(())
+            },
+        );
+        assert_eq!(
+            cpu_set_calls,
+            vec![(10, Vec::<u32>::new()), (12, Vec::<u32>::new())]
+        );
+        assert!(!engine.status().game_active);
     }
 }
