@@ -674,6 +674,11 @@ pub enum AppCommand {
     SetHotkeyEnabled {
         enabled: bool,
     },
+    SetScreenshotHotkey {
+        hotkey: Option<String>,
+        enabled: Option<bool>,
+    },
+    StartScreenshot,
     SuspendHotkey,
     ResumeHotkey,
     SetAutostart {
@@ -1197,6 +1202,8 @@ impl AppCommand {
             Self::SetBackgroundIntervals { .. } => "set_background_intervals",
             Self::SetHotkey { .. } => "set_hotkey",
             Self::SetHotkeyEnabled { .. } => "set_hotkey_enabled",
+            Self::SetScreenshotHotkey { .. } => "set_screenshot_hotkey",
+            Self::StartScreenshot => "start_screenshot",
             Self::SuspendHotkey => "suspend_hotkey",
             Self::ResumeHotkey => "resume_hotkey",
             Self::SetAutostart { .. } => "set_autostart",
@@ -1268,6 +1275,7 @@ impl AppCommand {
                 | Self::SetPaused { .. }
                 | Self::SetHotkey { .. }
                 | Self::SetHotkeyEnabled { .. }
+                | Self::SetScreenshotHotkey { .. }
                 | Self::SuspendHotkey
                 | Self::ResumeHotkey
                 | Self::Quit
@@ -1626,6 +1634,10 @@ impl AppCommand {
                 json!({ "minimized": minimized, "tray": tray })
             }
             Self::SetHotkey { hotkey } => json!({ "hotkey": hotkey }),
+            Self::SetScreenshotHotkey { hotkey, enabled } => {
+                json!({ "hotkey": hotkey, "enabled": enabled })
+            }
+            Self::StartScreenshot => json!({}),
             Self::SetRules { rules } => json!({ "rules": rules }),
             Self::HistoryPoints {
                 from,

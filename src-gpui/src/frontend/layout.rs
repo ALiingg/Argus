@@ -1300,6 +1300,14 @@ impl Desktop {
             .icon("RunTaskIcon")
             .hint("Ctrl+N"),
             MenuItem::new(
+                label("shell.more.screenshot"),
+                FrontendAction::Dialog("screenshot".into(), json!({})),
+            )
+            .icon("SquareDashedIcon")
+            .detail(crate::frontend::recorder::shortcut_text(
+                &self.held.settings.screenshot_hotkey,
+            )),
+            MenuItem::new(
                 label("shell.more.fileLock"),
                 FrontendAction::Dialog("filelock".into(), json!({})),
             )

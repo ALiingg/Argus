@@ -68,7 +68,8 @@
       "few": "{count} строки",
       "many": "{count} строк",
       "other": "{count} строки"
-    }
+    },
+    "screenshot": "Снимок экрана и аннотации"
   },
   "details": {
     "label": "Панель сведений",

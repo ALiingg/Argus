@@ -237,6 +237,25 @@ pub fn set_hotkey_enabled(app: &Host, enabled: bool) -> Result<HotkeyChange, Hot
     crate::shell::hotkey::set_enabled(app, enabled)
 }
 
+/// Updates the global screenshot hotkey combination and/or enabled flag and re-registers it.
+pub fn set_screenshot_hotkey(
+    app: &Host,
+    hotkey: Option<String>,
+    enabled: Option<bool>,
+) -> (SettingsView, Unsaved) {
+    let parsed_hk = hotkey.and_then(|hk| crate::hotkey::parse(&hk).ok().map(|a| a.canonical()));
+    let unsaved = app.settings().change(move |s| {
+        if let Some(ref hk) = parsed_hk {
+            s.screenshot_hotkey = hk.clone();
+        }
+        if let Some(en) = enabled {
+            s.screenshot_hotkey_enabled = en;
+        }
+    });
+    crate::shell::hotkey::sync_screenshot_hotkey(app);
+    (settings_view(app), unsaved)
+}
+
 /// Completes a hotkey change on the interface thread once its save is over:
 /// the settings it answers with, or why it failed, and the change back
 /// that a failure made, to save in turn.

@@ -57,6 +57,40 @@ impl Registrar for System<'_> {
 }
 
 const HOTKEY_SUBCLASS: usize = 1;
+/// Distinct `RegisterHotKey` id for the screenshot shortcut (outside `Accelerator::id()`'s `1..=0x0FFF`).
+const SCREENSHOT_HOTKEY_ID: i32 = 0x5343;
+
+/// Registers or unregisters the global screenshot hotkey according to current settings.
+pub fn sync_screenshot_hotkey(app: &Host) {
+    let Some(hwnd) = app.hwnd() else { return };
+    unsafe {
+        let _ = UnregisterHotKey(Some(hwnd), SCREENSHOT_HOTKEY_ID);
+    }
+    let store = app.settings();
+    if store.unread() {
+        return;
+    }
+    let settings = store.get();
+    if !settings.screenshot_hotkey_enabled {
+        return;
+    }
+    if let Ok(accel) = parse(&settings.screenshot_hotkey) {
+        let mods = HOT_KEY_MODIFIERS(accel.modifiers()) | MOD_NOREPEAT;
+        if let Err(e) = unsafe {
+            RegisterHotKey(
+                Some(hwnd),
+                SCREENSHOT_HOTKEY_ID,
+                mods,
+                u32::from(accel.virtual_key()),
+            )
+        } {
+            log::warn!(
+                "screenshot hotkey {} not registered: {e}",
+                settings.screenshot_hotkey
+            );
+        }
+    }
+}
 
 /// Takes WM_HOTKEY on the main window and registers the saved hotkey;
 /// called once from setup, on the main thread.
@@ -81,6 +115,8 @@ pub fn init(app: &Host, window: &NativeWindow) {
     if let Some(e) = hotkey.error() {
         log::warn!("hotkey not registered: {}", e.summary());
     }
+    drop(hotkey);
+    sync_screenshot_hotkey(app);
 }
 
 unsafe extern "system" fn hotkey_proc(
@@ -96,6 +132,10 @@ unsafe extern "system" fn hotkey_proc(
         && (wparam.0 as isize) > 0
         && let Some(app) = APP.get()
     {
+        if wparam.0 as i32 == SCREENSHOT_HOTKEY_ID {
+            crate::screenshot::start();
+            return LRESULT(0);
+        }
         crate::shell::toggle_main(app);
         return LRESULT(0);
     }

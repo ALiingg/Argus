@@ -816,5 +816,10 @@
       "apply": "Could not import configuration: {error}",
       "restart": "Configuration imported, but Argus could not restart: {error}"
     }
+  },
+  "screenshot": {
+    "title": "Screenshot & Annotate",
+    "desc": "Global capture tool with window snapping, pixel magnifier, pen/line/arrow/highlighter/mosaic/blur/text/step annotations, floating pins (P / F3), and offline OCR (O).",
+    "captureNow": "Capture now"
   }
 }

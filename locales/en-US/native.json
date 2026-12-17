@@ -51,7 +51,8 @@
     "show": "Show Argus",
     "quit": "Exit",
     "update": "Update to {version}…",
-    "tooltip": "CPU {cpu}%  Memory {memory}%"
+    "tooltip": "CPU {cpu}%  Memory {memory}%",
+    "screenshot": "Screenshot & Annotate"
   },
   "startup": {
     "managed": "This app does not allow manual changes to this startup task.",
@@ -303,5 +304,55 @@
     "notReady": "Administrator startup authorization is not ready.",
     "taskRejected": "Windows Task Scheduler could not create the administrator startup task, so administrator startup is not enabled. Scheduled task protection in security software such as 360 may be responsible. Check the corresponding block log; if it identifies an Argus operation, allow this change and retry. If no matching record exists, provide the Argus diagnostic log.",
     "revokedRestartFailed": "Administrator startup authorization was revoked. This process still has administrator permissions; exit and reopen Argus to run with standard permissions."
+  },
+  "screenshot": {
+    "tool": {
+      "select": "Adjust selection",
+      "rect": "Rectangle (1)",
+      "ellipse": "Ellipse (2)",
+      "line": "Line (3)",
+      "arrow": "Arrow (4)",
+      "pen": "Pen (5)",
+      "highlighter": "Highlighter (6)",
+      "mosaic": "Mosaic / Blur (7)",
+      "text": "Text (8 · Ctrl+Enter to apply)",
+      "step": "Step badge (9)"
+    },
+    "action": {
+      "undo": "Undo (Ctrl+Z)",
+      "redo": "Redo (Ctrl+Y)",
+      "pin": "Pin to screen (P / F3)",
+      "ocr": "Offline OCR text (O)",
+      "save": "Save PNG (Ctrl+S)",
+      "cancel": "Cancel (Esc)",
+      "copy": "Copy to clipboard (Enter)"
+    },
+    "mosaic": {
+      "pixelate": "Mosaic",
+      "blur": "Blur"
+    },
+    "loupe": {
+      "hint": "[C] Copy color  [F] Full"
+    },
+    "pin": {
+      "copy": "Copy image (Ctrl+C)",
+      "save": "Save as PNG… (Ctrl+S)",
+      "ocr": "Extract text via OCR (O)",
+      "resetZoom": "Reset zoom (100%)",
+      "opacity100": "Opacity 100%",
+      "opacity75": "Opacity 75%",
+      "opacity50": "Opacity 50%",
+      "close": "Close pin (Esc)",
+      "closeAll": "Close all pins"
+    },
+    "toast": {
+      "copied": "Screenshot copied to clipboard",
+      "pinned": "Pinned on top (Wheel zoom · Ctrl+Wheel opacity · Double-click to close)",
+      "saved": "Saved screenshot: {name}",
+      "colorCopied": "Copied color: {color}",
+      "ocrCopied": "Copied {count} recognized characters",
+      "ocrEmpty": "No text detected",
+      "ocrFailed": "Windows offline OCR engine is unavailable"
+    }
   }
 }

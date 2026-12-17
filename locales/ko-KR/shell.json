@@ -63,7 +63,8 @@
     "csvFile": "CSV 파일",
     "csvSaved": "CSV 파일을 내보냈습니다.",
     "csvFailed": "CSV 파일을 저장할 수 없습니다. 대상 폴더에 쓰기 권한이 있는지, 파일이 사용 중인지 확인하세요.",
-    "csvRows": "{count}행"
+    "csvRows": "{count}행",
+    "screenshot": "스크린샷 및 주석"
   },
   "details": {
     "label": "세부 정보 창",

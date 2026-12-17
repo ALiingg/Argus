@@ -63,7 +63,8 @@
     "csvFile": "CSV 檔案",
     "csvSaved": "已匯出 CSV 檔案。",
     "csvFailed": "無法儲存 CSV 檔案。請檢查目的資料夾的寫入權限，以及檔案是否正被使用。",
-    "csvRows": "{count}列"
+    "csvRows": "{count}列",
+    "screenshot": "截圖與標註"
   },
   "details": {
     "label": "詳細資料窗格",

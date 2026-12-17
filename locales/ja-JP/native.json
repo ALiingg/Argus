@@ -50,7 +50,8 @@
     "show": "Argusを表示",
     "quit": "終了",
     "update": "{version} にアップデート…",
-    "tooltip": "CPU {cpu}% メモリ {memory}%"
+    "tooltip": "CPU {cpu}% メモリ {memory}%",
+    "screenshot": "スクリーンショットと注釈"
   },
   "startup": {
     "managed": "このアプリでは、この起動タスクを手動で変更することはできません。",
@@ -302,5 +303,55 @@
     "notReady": "管理者起動権限が準備されていません。",
     "taskRejected": "Windows タスク スケジューラで管理者起動用のタスクを作成できなかったため、管理者としての実行は有効になっていません。360 などのセキュリティ ソフトウェアのタスク保護が原因の可能性があります。対応するブロック記録を確認し、Argus の操作であることを確認してから変更を許可し、再試行してください。該当する記録がない場合は、Argus の診断ログを提供してください。",
     "revokedRestartFailed": "管理者としての起動許可を取り消しました。このプロセスは引き続き管理者権限で動作しています。Argus を終了して再度開くと、標準権限で起動します。"
+  },
+  "screenshot": {
+    "tool": {
+      "select": "選択範囲を調整",
+      "rect": "四角形 (1)",
+      "ellipse": "楕円 (2)",
+      "line": "直線 (3)",
+      "arrow": "矢印 (4)",
+      "pen": "ペン (5)",
+      "highlighter": "蛍光ペン (6)",
+      "mosaic": "モザイク / ぼかし (7)",
+      "text": "テキスト (8 · Ctrl+Enter で確定)",
+      "step": "番号バッジ (9)"
+    },
+    "action": {
+      "undo": "元に戻す (Ctrl+Z)",
+      "redo": "やり直し (Ctrl+Y)",
+      "pin": "画面にピン留め (P / F3)",
+      "ocr": "オフライン OCR 文字抽出 (O)",
+      "save": "PNG で保存 (Ctrl+S)",
+      "cancel": "キャンセル (Esc)",
+      "copy": "クリップボードにコピー (Enter)"
+    },
+    "mosaic": {
+      "pixelate": "モザイク",
+      "blur": "ぼかし"
+    },
+    "loupe": {
+      "hint": "[C] 色をコピー  [F] 全画面"
+    },
+    "pin": {
+      "copy": "画像をコピー (Ctrl+C)",
+      "save": "PNG として保存… (Ctrl+S)",
+      "ocr": "OCR で文字抽出 (O)",
+      "resetZoom": "ズームをリセット (100%)",
+      "opacity100": "不透明度 100%",
+      "opacity75": "不透明度 75%",
+      "opacity50": "不透明度 50%",
+      "close": "ピンを閉じる (Esc)",
+      "closeAll": "すべてのピンを閉じる"
+    },
+    "toast": {
+      "copied": "スクリーンショットをコピーしました",
+      "pinned": "最前面にピン留めしました（ホイールで拡大縮小・ダブルクリックで閉じる）",
+      "saved": "スクリーンショットを保存しました: {name}",
+      "colorCopied": "色をコピーしました: {color}",
+      "ocrCopied": "{count} 文字を認識してコピーしました",
+      "ocrEmpty": "テキストが検出されませんでした",
+      "ocrFailed": "Windows オフライン OCR エンジンを利用できません"
+    }
   }
 }

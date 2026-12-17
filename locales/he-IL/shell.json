@@ -67,7 +67,8 @@
       "one": "{count} שורה",
       "two": "{count} שורות",
       "other": "{count} שורות"
-    }
+    },
+    "screenshot": "צילום מסך והערות"
   },
   "details": {
     "label": "חלונית הפרטים",

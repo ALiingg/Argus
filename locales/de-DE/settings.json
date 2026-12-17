@@ -816,5 +816,10 @@
       "apply": "Konfiguration konnte nicht importiert werden: {error}",
       "restart": "Die Konfiguration wurde importiert, aber Argus konnte nicht neu gestartet werden: {error}"
     }
+  },
+  "screenshot": {
+    "title": "Screenshot & Anmerkungen",
+    "desc": "Globales Aufnahmewerkzeug mit Fenster-Einrasten, Pixellupe, Stift/Linie/Pfeil/Marker/Mosaik/Weichzeichner/Text/Nummern, Anheften (P / F3) und Offline-OCR (O).",
+    "captureNow": "Jetzt aufnehmen"
   }
 }

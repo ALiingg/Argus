@@ -67,7 +67,8 @@
       "one": "{count} fila",
       "many": "{count} filas",
       "other": "{count} filas"
-    }
+    },
+    "screenshot": "Captura y anotación"
   },
   "details": {
     "label": "Panel de detalles",

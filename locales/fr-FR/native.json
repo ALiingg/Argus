@@ -52,7 +52,8 @@
     "show": "Afficher Argus",
     "quit": "Quitter",
     "update": "Mise à jour vers {version}…",
-    "tooltip": "CPU {cpu} % Mémoire {memory} %"
+    "tooltip": "CPU {cpu} % Mémoire {memory} %",
+    "screenshot": "Capture d’écran et annotation"
   },
   "startup": {
     "managed": "Cette application n’autorise pas les modifications manuelles de cette tâche de démarrage.",
@@ -304,5 +305,55 @@
     "notReady": "L’autorisation de démarrage de l’administrateur n’est pas prête.",
     "taskRejected": "Le Planificateur de tâches Windows n’a pas pu créer la tâche de démarrage en tant qu’administrateur ; ce démarrage n’est donc pas activé. La protection des tâches planifiées dans un logiciel de sécurité tel que 360 peut en être responsable. Vérifiez le journal de blocage correspondant ; s’il identifie une opération d’Argus, autorisez cette modification et réessayez. Si aucun enregistrement correspondant n’existe, fournissez le journal de diagnostic Argus.",
     "revokedRestartFailed": "L’autorisation de démarrage en tant qu’administrateur a été révoquée. Ce processus conserve ses droits d’administrateur ; quittez puis rouvrez Argus pour l’exécuter avec des droits standard."
+  },
+  "screenshot": {
+    "tool": {
+      "select": "Ajuster la sélection",
+      "rect": "Rectangle (1)",
+      "ellipse": "Ellipse (2)",
+      "line": "Ligne (3)",
+      "arrow": "Flèche (4)",
+      "pen": "Stylo (5)",
+      "highlighter": "Surligneur (6)",
+      "mosaic": "Mosaïque / Flou (7)",
+      "text": "Texte (8 · Ctrl+Entrée valider)",
+      "step": "Numéro (9)"
+    },
+    "action": {
+      "undo": "Annuler (Ctrl+Z)",
+      "redo": "Rétablir (Ctrl+Y)",
+      "pin": "Épingler à l’écran (P / F3)",
+      "ocr": "OCR hors ligne (O)",
+      "save": "Enregistrer en PNG (Ctrl+S)",
+      "cancel": "Annuler (Échap)",
+      "copy": "Copier dans le presse-papiers (Entrée)"
+    },
+    "mosaic": {
+      "pixelate": "Mosaïque",
+      "blur": "Flou"
+    },
+    "loupe": {
+      "hint": "[C] Couleur  [F] Plein écran"
+    },
+    "pin": {
+      "copy": "Copier l’image (Ctrl+C)",
+      "save": "Enregistrer en PNG… (Ctrl+S)",
+      "ocr": "Extraire le texte par OCR (O)",
+      "resetZoom": "Réinitialiser le zoom (100 %)",
+      "opacity100": "Opacité 100 %",
+      "opacity75": "Opacité 75 %",
+      "opacity50": "Opacité 50 %",
+      "close": "Fermer l’épingle (Échap)",
+      "closeAll": "Fermer toutes les épingles"
+    },
+    "toast": {
+      "copied": "Capture copiée dans le presse-papiers",
+      "pinned": "Épinglé au premier plan (Molette : zoom · Double-clic : fermer)",
+      "saved": "Capture enregistrée : {name}",
+      "colorCopied": "Couleur copiée : {color}",
+      "ocrCopied": "{count} caractères reconnus copiés",
+      "ocrEmpty": "Aucun texte détecté",
+      "ocrFailed": "Le moteur OCR hors ligne Windows est indisponible"
+    }
   }
 }

@@ -114,8 +114,10 @@ fn tray_menu(app: &Host, hwnd: HWND) {
             return;
         };
         let show = wide(&tr!("tray.show"));
+        let screenshot = wide(&tr!("tray.screenshot"));
         let quit = wide(&tr!("tray.quit"));
         let _ = AppendMenuW(menu, MF_STRING, 1, PCWSTR(show.as_ptr()));
+        let _ = AppendMenuW(menu, MF_STRING, 4, PCWSTR(screenshot.as_ptr()));
         if let Some(version) = RUNTIME.update.lock().unwrap().as_deref() {
             let text = wide(&tr!("tray.update", version = version));
             let _ = AppendMenuW(menu, MF_STRING, 2, PCWSTR(text.as_ptr()));
@@ -143,6 +145,7 @@ fn tray_menu(app: &Host, hwnd: HWND) {
                 app.emit(HostEvent::ShowUpdate);
             }
             3 => app.exit(0),
+            4 => crate::screenshot::start(),
             _ => {}
         }
     }

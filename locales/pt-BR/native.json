@@ -52,7 +52,8 @@
     "show": "Mostrar Argus",
     "quit": "Sair",
     "update": "Atualizar para {version}…",
-    "tooltip": "CPU {cpu}%  Memória {memory}%"
+    "tooltip": "CPU {cpu}%  Memória {memory}%",
+    "screenshot": "Captura e anotação"
   },
   "startup": {
     "managed": "Este aplicativo não permite alterações manuais nesta tarefa de inicialização.",
@@ -304,5 +305,55 @@
     "notReady": "A autorização de inicialização como administrador não está pronta.",
     "taskRejected": "O Agendador de Tarefas do Windows não conseguiu criar a tarefa de inicialização como administrador, portanto esse modo não foi ativado. A proteção de tarefas agendadas em softwares de segurança, como o 360, pode ser a causa. Verifique o registro de bloqueios correspondente; se ele identificar uma operação do Argus, permita esta alteração e tente novamente. Se não houver registro correspondente, forneça o log de diagnóstico do Argus.",
     "revokedRestartFailed": "A autorização de inicialização como administrador foi revogada. Este processo ainda está sendo executado com privilégios de administrador; feche e abra o Argus novamente para executá-lo com permissões de usuário padrão."
+  },
+  "screenshot": {
+    "tool": {
+      "select": "Ajustar seleção",
+      "rect": "Retângulo (1)",
+      "ellipse": "Elipse (2)",
+      "line": "Linha (3)",
+      "arrow": "Seta (4)",
+      "pen": "Caneta (5)",
+      "highlighter": "Marca-texto (6)",
+      "mosaic": "Mosaico / Desfoque (7)",
+      "text": "Texto (8 · Ctrl+Enter confirmar)",
+      "step": "Número (9)"
+    },
+    "action": {
+      "undo": "Desfazer (Ctrl+Z)",
+      "redo": "Refazer (Ctrl+Y)",
+      "pin": "Fixar na tela (P / F3)",
+      "ocr": "OCR offline (O)",
+      "save": "Salvar PNG (Ctrl+S)",
+      "cancel": "Cancelar (Esc)",
+      "copy": "Copiar para a área de transferência (Enter)"
+    },
+    "mosaic": {
+      "pixelate": "Mosaico",
+      "blur": "Desfoq."
+    },
+    "loupe": {
+      "hint": "[C] Cor  [F] Tela cheia"
+    },
+    "pin": {
+      "copy": "Copiar imagem (Ctrl+C)",
+      "save": "Salvar como PNG… (Ctrl+S)",
+      "ocr": "Extrair texto via OCR (O)",
+      "resetZoom": "Redefinir zoom (100%)",
+      "opacity100": "Opacidade 100%",
+      "opacity75": "Opacidade 75%",
+      "opacity50": "Opacidade 50%",
+      "close": "Fechar fixação (Esc)",
+      "closeAll": "Fechar todas as fixações"
+    },
+    "toast": {
+      "copied": "Captura copiada para a área de transferência",
+      "pinned": "Fixado no topo (Roda: zoom · Clique duplo: fechar)",
+      "saved": "Captura salva: {name}",
+      "colorCopied": "Cor copiada: {color}",
+      "ocrCopied": "{count} caracteres reconhecidos copiados",
+      "ocrEmpty": "Nenhum texto detectado",
+      "ocrFailed": "O mecanismo OCR offline do Windows não está disponível"
+    }
   }
 }

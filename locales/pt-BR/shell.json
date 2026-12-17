@@ -67,7 +67,8 @@
       "one": "{count} linha",
       "many": "{count} linhas",
       "other": "{count} linhas"
-    }
+    },
+    "screenshot": "Captura e anotação"
   },
   "details": {
     "label": "Painel de detalhes",

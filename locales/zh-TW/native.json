@@ -48,7 +48,8 @@
     "show": "顯示 Argus",
     "quit": "結束",
     "update": "更新至 {version}…",
-    "tooltip": "CPU {cpu}%  記憶體 {memory}%"
+    "tooltip": "CPU {cpu}%  記憶體 {memory}%",
+    "screenshot": "截圖與標註"
   },
   "startup": {
     "managed": "此應用程式不允許手動變更該啟動工作。",
@@ -300,5 +301,55 @@
     "notReady": "系統管理員啟動授權尚未就緒。",
     "taskRejected": "Windows 工作排程器無法建立系統管理員啟動工作，未開啟以系統管理員身分執行。可能受到 360 等安全性軟體的排程工作防護：可檢視對應的攔截記錄，確認為 Argus 的操作後允許本次修改，再重試；若無對應記錄，請提供 Argus 診斷記錄檔。",
     "revokedRestartFailed": "系統管理員啟動授權已撤銷。目前處理程序仍以系統管理員權限執行；結束後重新開啟 Argus 可使用一般權限啟動。"
+  },
+  "screenshot": {
+    "tool": {
+      "select": "調整選取區",
+      "rect": "矩形 (1)",
+      "ellipse": "橢圓 (2)",
+      "line": "直線 (3)",
+      "arrow": "箭頭 (4)",
+      "pen": "畫筆 (5)",
+      "highlighter": "螢光筆 (6)",
+      "mosaic": "馬賽克 / 模糊 (7)",
+      "text": "文字 (8 · Ctrl+Enter 確認)",
+      "step": "序號標籤 (9)"
+    },
+    "action": {
+      "undo": "復原 (Ctrl+Z)",
+      "redo": "重做 (Ctrl+Y)",
+      "pin": "貼圖置頂 (P / F3)",
+      "ocr": "離線 OCR 擷取文字 (O)",
+      "save": "儲存為 PNG (Ctrl+S)",
+      "cancel": "取消 (Esc)",
+      "copy": "複製到剪貼簿 (Enter)"
+    },
+    "mosaic": {
+      "pixelate": "馬賽克",
+      "blur": "模糊"
+    },
+    "loupe": {
+      "hint": "[C] 取色  [F] 全螢幕"
+    },
+    "pin": {
+      "copy": "複製圖片 (Ctrl+C)",
+      "save": "儲存為 PNG… (Ctrl+S)",
+      "ocr": "離線 OCR 擷取文字 (O)",
+      "resetZoom": "重設縮放 (100%)",
+      "opacity100": "不透明度 100%",
+      "opacity75": "不透明度 75%",
+      "opacity50": "不透明度 50%",
+      "close": "關閉貼圖 (Esc)",
+      "closeAll": "關閉全部貼圖"
+    },
+    "toast": {
+      "copied": "截圖已複製到剪貼簿",
+      "pinned": "已貼圖置頂（滾輪縮放 · Ctrl+滾輪調透明 · 雙擊關閉）",
+      "saved": "已儲存截圖：{name}",
+      "colorCopied": "已複製色彩：{color}",
+      "ocrCopied": "已辨識並複製 {count} 個字元",
+      "ocrEmpty": "未辨識到文字內容",
+      "ocrFailed": "系統離線 OCR 引擎無法使用"
+    }
   }
 }

@@ -384,6 +384,7 @@ impl Desktop {
             }
             "hotkey" => {
                 cards.push(self.hotkey_card(window, cx));
+                cards.push(self.screenshot_card(window, cx));
                 let view = self
                     .btn(
                         "shortcuts",

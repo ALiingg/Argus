@@ -816,5 +816,10 @@
       "apply": "Yapılandırma içe aktarılamadı: {error}",
       "restart": "Yapılandırma içe aktarıldı ancak Argus yeniden başlatılamadı: {error}"
     }
+  },
+  "screenshot": {
+    "title": "Ekran görüntüsü ve açıklama",
+    "desc": "Pencere yakalama, piksel büyüteci, kalem/çizgi/ok/fosforlu kalem/mozaik/bulanıklık/metin/adım araçları, ekrana sabitleme (P / F3) ve çevrimdışı OCR (O).",
+    "captureNow": "Şimdi yakala"
   }
 }

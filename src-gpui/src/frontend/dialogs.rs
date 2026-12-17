@@ -145,6 +145,16 @@ impl Desktop {
                 self.save_cpu_set_rule(&args, window, cx);
                 return;
             }
+            "screenshot" => {
+                self.request(
+                    crate::app_command::AppCommand::StartScreenshot,
+                    None,
+                    crate::app_command::RequestMeta::default(),
+                    window,
+                    cx,
+                );
+                return;
+            }
             // Resuming is harmless; suspending asks first.
             "suspend" if !boolean(&args, "on") => {
                 self.process_batch("suspend", &args, window, cx);

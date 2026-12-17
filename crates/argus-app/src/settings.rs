@@ -28,6 +28,7 @@ use store::saved;
 pub use store::{HistoryLeftBehind, SettingsStore, SettingsView, Unsaved};
 
 pub const DEFAULT_HOTKEY: &str = "Ctrl+Alt+Escape";
+pub const DEFAULT_SCREENSHOT_HOTKEY: &str = "Ctrl+Shift+KeyA";
 /// The cadences on offer while minimized or in the tray, ms (Settings and the
 /// onboarding offer the same list).
 pub const BACKGROUND_INTERVALS: [u64; 6] = [500, 1000, 2000, 5000, 10_000, 30_000];
@@ -259,6 +260,12 @@ pub struct Settings {
     pub hotkey: String,
     /// Whether `hotkey` is registered; turning it off keeps the combination.
     pub hotkey_enabled: bool,
+    /// Global shortcut that starts interactive screenshot capture, e.g. `Ctrl+Shift+KeyA`.
+    #[serde(default = "default_screenshot_hotkey")]
+    pub screenshot_hotkey: String,
+    /// Whether the global screenshot shortcut is registered.
+    #[serde(default = "default_true")]
+    pub screenshot_hotkey_enabled: bool,
     /// Priority, efficiency mode, and CPU Set rules, applied as programs start.
     pub rules: Vec<ProcessRule>,
     /// Global CPU Set scheduling policy (game boost & high-CPU background offload).
@@ -317,6 +324,8 @@ impl Default for Settings {
             thresholds: Thresholds::default(),
             hotkey: DEFAULT_HOTKEY.into(),
             hotkey_enabled: true,
+            screenshot_hotkey: DEFAULT_SCREENSHOT_HOTKEY.into(),
+            screenshot_hotkey_enabled: true,
             rules: Vec::new(),
             cpu_scheduling: CpuSchedulingPolicy::default(),
             history: true,
@@ -456,6 +465,9 @@ impl Settings {
         if self.hotkey.trim().is_empty() {
             self.hotkey = DEFAULT_HOTKEY.into();
         }
+        if self.screenshot_hotkey.trim().is_empty() {
+            self.screenshot_hotkey = DEFAULT_SCREENSHOT_HOTKEY.into();
+        }
         // A hand edit to an interval on offer nowhere.
         for ms in [&mut self.minimized_interval, &mut self.tray_interval] {
             if !BACKGROUND_INTERVALS.contains(ms) {
@@ -494,6 +506,14 @@ fn lenient_hotkey<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::E
         serde_json::Value::String(hotkey) => hotkey,
         _ => DEFAULT_HOTKEY.into(),
     })
+}
+
+fn default_screenshot_hotkey() -> String {
+    DEFAULT_SCREENSHOT_HOTKEY.into()
+}
+
+const fn default_true() -> bool {
+    true
 }
 
 #[cfg(test)]

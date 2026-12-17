@@ -58,6 +58,14 @@ pub fn execute_on_main(host: &Host, command: AppCommand) -> OnMain {
                 Err(error) => OnMain::Done(Err(error.into())),
             }
         }
+        AppCommand::SetScreenshotHotkey { hotkey, enabled } => {
+            let (view, unsaved) = commands::set_screenshot_hotkey(host, hotkey, enabled);
+            OnMain::Saving {
+                reply: Ok(AppReply::Settings(view)),
+                unsaved,
+                command: "set_screenshot_hotkey",
+            }
+        }
         command => OnMain::Done(execute(host, command)),
     }
 }
@@ -94,7 +102,12 @@ pub fn execute(host: &Host, command: AppCommand) -> Result<AppReply, HostActionE
         command @ (AppCommand::SetLanguage { .. }
         | AppCommand::SetTheme { .. }
         | AppCommand::SetHotkey { .. }
-        | AppCommand::SetHotkeyEnabled { .. }) => execute_on_main(host, command).complete(host),
+        | AppCommand::SetHotkeyEnabled { .. }
+        | AppCommand::SetScreenshotHotkey { .. }) => execute_on_main(host, command).complete(host),
+        AppCommand::StartScreenshot => {
+            crate::screenshot::start();
+            Ok(AppReply::Unit)
+        }
         AppCommand::DesktopShell => Ok(AppReply::DesktopShell(commands::desktop_shell())),
         AppCommand::RestartExplorer { pid, create_time } => {
             commands::restart_explorer(pid, create_time)?;

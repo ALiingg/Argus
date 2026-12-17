@@ -70,7 +70,8 @@
       "few": "{count} صفوف",
       "many": "{count} صفًا",
       "other": "{count} صف"
-    }
+    },
+    "screenshot": "لقطة شاشة وتعليقات"
   },
   "details": {
     "label": "جزء التفاصيل",

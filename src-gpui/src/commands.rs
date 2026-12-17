@@ -48,7 +48,7 @@ pub use settings::{
     resume_hotkey, rule_stats, save_change, scheduling_status, set_administrator_mode,
     set_ai_access, set_autostart, set_background_intervals, set_close_to_tray, set_cpu_scheduling,
     set_desktop_monitor, set_graphics_adapter, set_hardware_acceleration, set_hotkey,
-    set_hotkey_enabled, set_kernel_sensors, set_language, set_rules, set_taskbar_monitor,
+    set_hotkey_enabled, set_screenshot_hotkey, set_kernel_sensors, set_language, set_rules, set_taskbar_monitor,
     set_theme, set_thresholds, set_tray, set_update_notify,
     set_whats_new, suspend_hotkey,
 };

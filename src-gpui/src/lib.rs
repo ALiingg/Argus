@@ -25,6 +25,7 @@ mod platform;
 mod regional;
 mod restart;
 mod sampler;
+pub(crate) mod screenshot;
 mod settings;
 mod shell;
 mod subclass;

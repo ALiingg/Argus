@@ -719,4 +719,115 @@ impl Desktop {
             self.finish_hotkey(true, false, window, cx);
         }
     }
+
+    /// Global screenshot tool card: toggle shortcut, choose preset combination, or start capture immediately.
+    pub(super) fn screenshot_card(&self, window: &mut Window, cx: &mut Context<Self>) -> SectionCard {
+        if self.held.settings.unread {
+            return self.setting_text(
+                "screenshot",
+                "SquareDashedIcon",
+                "settings.screenshot.title",
+                "app.settingsUnread",
+                vec![],
+            );
+        }
+        let settings = &self.held.settings;
+        let current = settings.screenshot_hotkey.clone();
+        let enabled = settings.screenshot_hotkey_enabled;
+        let mut preset_values: Vec<String> = vec![
+            "Ctrl+Shift+KeyA".into(),
+            "Alt+KeyA".into(),
+            "Ctrl+Alt+KeyA".into(),
+            "Ctrl+Shift+KeyS".into(),
+            "F1".into(),
+        ];
+        if !preset_values.iter().any(|v| v == &current) {
+            preset_values.push(current.clone());
+        }
+        let labels: Vec<String> = preset_values
+            .iter()
+            .map(|v| recorder::shortcut_text(v))
+            .collect();
+        let selected_idx = preset_values.iter().position(|v| v == &current);
+
+        let picker = self.select(
+            "screenshot-hotkey",
+            label("settings.screenshot.title"),
+            labels,
+            selected_idx,
+            false,
+            move |this, index, window, cx| {
+                if let Some(val) = preset_values.get(index) {
+                    this.request(
+                        crate::app_command::AppCommand::SetScreenshotHotkey {
+                            hotkey: Some(val.clone()),
+                            enabled: None,
+                        },
+                        Some(Answer::Settings),
+                        crate::app_command::RequestMeta::default(),
+                        window,
+                        cx,
+                    );
+                }
+            },
+            cx,
+        );
+        let capture_btn = self
+            .btn(
+                "screenshot-capture-now",
+                label("settings.screenshot.captureNow"),
+                Some("SquareDashedIcon"),
+                Tone::Accent,
+            )
+            .on_click(cx.listener(|this, _, window, cx| {
+                this.request(
+                    crate::app_command::AppCommand::StartScreenshot,
+                    None,
+                    crate::app_command::RequestMeta::default(),
+                    window,
+                    cx,
+                );
+            }))
+            .into_any_element();
+        let toggle = self.toggle(
+            "screenshot-hotkey-toggle",
+            label("settings.screenshot.title"),
+            enabled,
+            false,
+            |this, on, window, cx| {
+                this.request(
+                    crate::app_command::AppCommand::SetScreenshotHotkey {
+                        hotkey: None,
+                        enabled: Some(on),
+                    },
+                    Some(Answer::Settings),
+                    crate::app_command::RequestMeta::default(),
+                    window,
+                    cx,
+                );
+            },
+            window,
+            cx,
+        );
+
+        let title = label("settings.screenshot.title");
+        let desc = label("settings.screenshot.desc");
+        SectionCard::new(
+            self.setting(
+                "screenshot",
+                self.glyph("SquareDashedIcon"),
+                title.clone(),
+                Some(desc.clone().into_any_element()),
+                None,
+                vec![capture_btn, picker, toggle],
+            ),
+            [
+                title,
+                desc,
+                "Ctrl+Shift+A".into(),
+                "OCR".into(),
+                "Pin".into(),
+            ],
+        )
+    }
 }

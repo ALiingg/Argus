@@ -52,7 +52,8 @@
     "show": "Mostrar Argus",
     "quit": "Salir",
     "update": "Actualizar a {version}…",
-    "tooltip": "CPU {cpu} % Memoria {memory} %"
+    "tooltip": "CPU {cpu} % Memoria {memory} %",
+    "screenshot": "Captura y anotación"
   },
   "startup": {
     "managed": "Esta aplicación no permite cambios manuales en esta tarea de inicio.",
@@ -304,5 +305,55 @@
     "notReady": "La autorización para iniciar como administrador aún no está preparada.",
     "taskRejected": "El Programador de tareas de Windows no ha podido crear la tarea de inicio como administrador, por lo que este inicio no está activado. Puede deberse a la protección de tareas programadas de un programa de seguridad como 360. Revise el registro de bloqueos; si corresponde a una operación de Argus, permita el cambio y vuelva a intentarlo. Si no encuentra una entrada correspondiente, facilite el registro de diagnóstico de Argus.",
     "revokedRestartFailed": "Se ha revocado la autorización de inicio como administrador. Este proceso conserva los permisos de administrador; cierre y vuelva a abrir Argus para ejecutarlo con permisos estándar."
+  },
+  "screenshot": {
+    "tool": {
+      "select": "Ajustar selección",
+      "rect": "Rectángulo (1)",
+      "ellipse": "Elipse (2)",
+      "line": "Línea (3)",
+      "arrow": "Flecha (4)",
+      "pen": "Lápiz (5)",
+      "highlighter": "Resaltador (6)",
+      "mosaic": "Mosaico / Desenfoque (7)",
+      "text": "Texto (8 · Ctrl+Intro aplicar)",
+      "step": "Número (9)"
+    },
+    "action": {
+      "undo": "Deshacer (Ctrl+Z)",
+      "redo": "Rehacer (Ctrl+Y)",
+      "pin": "Fijar en pantalla (P / F3)",
+      "ocr": "OCR sin conexión (O)",
+      "save": "Guardar PNG (Ctrl+S)",
+      "cancel": "Cancelar (Esc)",
+      "copy": "Copiar al portapapeles (Intro)"
+    },
+    "mosaic": {
+      "pixelate": "Mosaico",
+      "blur": "Desenf."
+    },
+    "loupe": {
+      "hint": "[C] Color  [F] Pantalla"
+    },
+    "pin": {
+      "copy": "Copiar imagen (Ctrl+C)",
+      "save": "Guardar como PNG… (Ctrl+S)",
+      "ocr": "Extraer texto con OCR (O)",
+      "resetZoom": "Restablecer zoom (100 %)",
+      "opacity100": "Opacidad 100 %",
+      "opacity75": "Opacidad 75 %",
+      "opacity50": "Opacidad 50 %",
+      "close": "Cerrar fijación (Esc)",
+      "closeAll": "Cerrar todas las fijaciones"
+    },
+    "toast": {
+      "copied": "Captura copiada al portapapeles",
+      "pinned": "Fijado encima (Rueda: zoom · Doble clic: cerrar)",
+      "saved": "Captura guardada: {name}",
+      "colorCopied": "Color copiado: {color}",
+      "ocrCopied": "Se copiaron {count} caracteres reconocidos",
+      "ocrEmpty": "No se detectó texto",
+      "ocrFailed": "El motor OCR sin conexión de Windows no está disponible"
+    }
   }
 }

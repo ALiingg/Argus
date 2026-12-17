@@ -824,5 +824,10 @@
       "apply": "Não foi possível importar a configuração: {error}",
       "restart": "A configuração foi importada, mas não foi possível reiniciar o Argus: {error}"
     }
+  },
+  "screenshot": {
+    "title": "Captura e anotação",
+    "desc": "Captura global com encaixe de janelas, lupa de pixels, caneta/linha/seta/marcador/mosaico/desfoque/texto/passos, fixar na tela (P / F3) e OCR offline (O).",
+    "captureNow": "Capturar agora"
   }
 }

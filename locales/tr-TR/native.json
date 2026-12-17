@@ -51,7 +51,8 @@
     "show": "Argus'u göster",
     "quit": "Çık",
     "update": "{version} sürümüne güncelle…",
-    "tooltip": "CPU {cpu}%  Bellek {memory}%"
+    "tooltip": "CPU {cpu}%  Bellek {memory}%",
+    "screenshot": "Ekran görüntüsü ve açıklama"
   },
   "startup": {
     "managed": "Bu uygulama, bu başlangıç görevinde elle değişiklik yapılmasına izin vermiyor.",
@@ -303,5 +304,55 @@
     "notReady": "Yönetici başlatma yetkilendirmesi hazır değil.",
     "taskRejected": "Windows Görev Zamanlayıcı yönetici başlatma görevini oluşturamadığından yönetici başlatması etkinleştirilmedi. Bunun nedeni 360 gibi güvenlik yazılımlarındaki zamanlanmış görev koruması olabilir. İlgili engelleme günlüğünü denetleyin; bir Argus işlemini belirtiyorsa bu değişikliğe izin verip yeniden deneyin. Eşleşen bir kayıt yoksa Argus tanılama günlüğünü sağlayın.",
     "revokedRestartFailed": "Yönetici başlatma yetkilendirmesi iptal edildi. Bu işlem hâlâ yönetici izinlerine sahip; standart izinlerle çalışmak için Argus'tan çıkıp yeniden açın."
+  },
+  "screenshot": {
+    "tool": {
+      "select": "Seçimi ayarla",
+      "rect": "Dikdörtgen (1)",
+      "ellipse": "Elips (2)",
+      "line": "Çizgi (3)",
+      "arrow": "Ok (4)",
+      "pen": "Kalem (5)",
+      "highlighter": "Fosforlu kalem (6)",
+      "mosaic": "Mozaik / Bulanıklık (7)",
+      "text": "Metin (8 · Ctrl+Enter uygula)",
+      "step": "Adım numarası (9)"
+    },
+    "action": {
+      "undo": "Geri al (Ctrl+Z)",
+      "redo": "Yinele (Ctrl+Y)",
+      "pin": "Ekrana sabitle (P / F3)",
+      "ocr": "Çevrimdışı OCR metni (O)",
+      "save": "PNG olarak kaydet (Ctrl+S)",
+      "cancel": "İptal (Esc)",
+      "copy": "Panoya kopyala (Enter)"
+    },
+    "mosaic": {
+      "pixelate": "Mozaik",
+      "blur": "Bulanık"
+    },
+    "loupe": {
+      "hint": "[C] Renk  [F] Tam ekran"
+    },
+    "pin": {
+      "copy": "Görüntüyü kopyala (Ctrl+C)",
+      "save": "PNG olarak kaydet… (Ctrl+S)",
+      "ocr": "OCR ile metin çıkar (O)",
+      "resetZoom": "Yakınlaştırmayı sıfırla (%100)",
+      "opacity100": "Opaklık %100",
+      "opacity75": "Opaklık %75",
+      "opacity50": "Opaklık %50",
+      "close": "Sabitlemeyi kapat (Esc)",
+      "closeAll": "Tüm sabitlemeleri kapat"
+    },
+    "toast": {
+      "copied": "Ekran görüntüsü panoya kopyalandı",
+      "pinned": "Üste sabitlendi (Tekerlek: yakınlaştır · Çift tık: kapat)",
+      "saved": "Ekran görüntüsü kaydedildi: {name}",
+      "colorCopied": "Renk kopyalandı: {color}",
+      "ocrCopied": "Tanınan {count} karakter kopyalandı",
+      "ocrEmpty": "Metin algılanmadı",
+      "ocrFailed": "Windows çevrimdışı OCR motoru kullanılamıyor"
+    }
   }
 }

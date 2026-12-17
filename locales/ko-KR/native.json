@@ -48,7 +48,8 @@
     "show": "Argus 표시",
     "quit": "종료",
     "update": "{version} 버전으로 업데이트…",
-    "tooltip": "CPU {cpu}%  메모리 {memory}%"
+    "tooltip": "CPU {cpu}%  메모리 {memory}%",
+    "screenshot": "스크린샷 및 주석"
   },
   "startup": {
     "managed": "이 앱에서는 시작 작업을 직접 변경할 수 없습니다.",
@@ -300,5 +301,55 @@
     "notReady": "관리자 권한으로 실행할 준비가 되지 않았습니다.",
     "taskRejected": "Windows 작업 스케줄러에서 관리자 권한 시작 작업을 만들지 못해 관리자 권한 실행을 켜지 않았습니다. 360 같은 보안 소프트웨어의 예약 작업 보호 기능이 원인일 수 있습니다. 차단 기록에서 Argus의 작업인지 확인한 뒤 이번 변경을 허용하고 다시 시도하세요. 관련 기록이 없으면 Argus 진단 로그를 제공하세요.",
     "revokedRestartFailed": "관리자 권한으로 실행할 수 있는 승인이 취소되었습니다. 현재 프로세스는 여전히 관리자 권한으로 실행 중입니다. 표준 사용자 권한으로 실행하려면 Argus를 종료한 뒤 다시 여세요."
+  },
+  "screenshot": {
+    "tool": {
+      "select": "선택 영역 조정",
+      "rect": "사각형 (1)",
+      "ellipse": "타원 (2)",
+      "line": "직선 (3)",
+      "arrow": "화살표 (4)",
+      "pen": "펜 (5)",
+      "highlighter": "형광펜 (6)",
+      "mosaic": "모자이크 / 흐림 (7)",
+      "text": "텍스트 (8 · Ctrl+Enter 확인)",
+      "step": "번호 배지 (9)"
+    },
+    "action": {
+      "undo": "실행 취소 (Ctrl+Z)",
+      "redo": "다시 실행 (Ctrl+Y)",
+      "pin": "화면에 고정 (P / F3)",
+      "ocr": "오프라인 OCR 텍스트 추출 (O)",
+      "save": "PNG로 저장 (Ctrl+S)",
+      "cancel": "취소 (Esc)",
+      "copy": "클립보드에 복사 (Enter)"
+    },
+    "mosaic": {
+      "pixelate": "모자이크",
+      "blur": "흐림"
+    },
+    "loupe": {
+      "hint": "[C] 색상 복사  [F] 전체"
+    },
+    "pin": {
+      "copy": "이미지 복사 (Ctrl+C)",
+      "save": "PNG로 저장… (Ctrl+S)",
+      "ocr": "OCR 텍스트 추출 (O)",
+      "resetZoom": "확대/축소 초기화 (100%)",
+      "opacity100": "불투명도 100%",
+      "opacity75": "불투명도 75%",
+      "opacity50": "불투명도 50%",
+      "close": "고정 창 닫기 (Esc)",
+      "closeAll": "모든 고정 창 닫기"
+    },
+    "toast": {
+      "copied": "스크린샷을 클립보드에 복사했습니다",
+      "pinned": "항상 위에 고정됨 (휠 확대/축소 · 더블 클릭으로 닫기)",
+      "saved": "스크린샷 저장됨: {name}",
+      "colorCopied": "색상 복사됨: {color}",
+      "ocrCopied": "인식된 {count}자를 복사했습니다",
+      "ocrEmpty": "인식된 텍스트가 없습니다",
+      "ocrFailed": "Windows 오프라인 OCR 엔진을 사용할 수 없습니다"
+    }
   }
 }

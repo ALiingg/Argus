@@ -48,7 +48,8 @@
     "show": "显示 Argus",
     "quit": "退出",
     "update": "更新到 {version}…",
-    "tooltip": "CPU {cpu}%  内存 {memory}%"
+    "tooltip": "CPU {cpu}%  内存 {memory}%",
+    "screenshot": "截图与标注"
   },
   "startup": {
     "managed": "此应用不允许手动更改该启动任务。",
@@ -300,5 +301,55 @@
     "notReady": "管理员启动授权尚未就绪。",
     "taskRejected": "Windows 任务计划程序未能创建管理员启动任务，管理员运行未开启。可能受到 360 等安全软件的计划任务防护：可查看对应的拦截记录，确认是 Argus 的操作后允许本次修改，再重试；若无对应记录，请提供 Argus 诊断日志。",
     "revokedRestartFailed": "管理员启动授权已撤销。当前进程仍以管理员权限运行；退出后重新打开 Argus 可按普通权限启动。"
+  },
+  "screenshot": {
+    "tool": {
+      "select": "调整选区",
+      "rect": "矩形 (1)",
+      "ellipse": "椭圆 (2)",
+      "line": "直线 (3)",
+      "arrow": "箭头 (4)",
+      "pen": "画笔 (5)",
+      "highlighter": "荧光笔 (6)",
+      "mosaic": "马赛克 / 模糊 (7)",
+      "text": "文字 (8 · Ctrl+Enter 确认)",
+      "step": "序号标签 (9)"
+    },
+    "action": {
+      "undo": "撤销 (Ctrl+Z)",
+      "redo": "重做 (Ctrl+Y)",
+      "pin": "贴图置顶 (P / F3)",
+      "ocr": "离线 OCR 提取文字 (O)",
+      "save": "保存为 PNG (Ctrl+S)",
+      "cancel": "取消 (Esc)",
+      "copy": "复制到剪贴板 (Enter)"
+    },
+    "mosaic": {
+      "pixelate": "马赛克",
+      "blur": "模糊"
+    },
+    "loupe": {
+      "hint": "[C] 取色  [F] 全屏"
+    },
+    "pin": {
+      "copy": "复制图片 (Ctrl+C)",
+      "save": "保存为 PNG… (Ctrl+S)",
+      "ocr": "离线 OCR 提取文字 (O)",
+      "resetZoom": "重置缩放 (100%)",
+      "opacity100": "不透明度 100%",
+      "opacity75": "不透明度 75%",
+      "opacity50": "不透明度 50%",
+      "close": "关闭贴图 (Esc)",
+      "closeAll": "关闭全部贴图"
+    },
+    "toast": {
+      "copied": "截图已复制到剪贴板",
+      "pinned": "已贴图置顶（滚轮缩放 · Ctrl+滚轮调透明 · 双击关闭）",
+      "saved": "已保存截图：{name}",
+      "colorCopied": "已复制颜色：{color}",
+      "ocrCopied": "已识别并复制 {count} 个字符",
+      "ocrEmpty": "未识别到文字内容",
+      "ocrFailed": "系统离线 OCR 引擎不可用"
+    }
   }
 }
