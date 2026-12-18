@@ -12,7 +12,7 @@ use serde_json::Value;
 use crate::heat::{Bounds, DISK_WARNING, GPU_HOT, HIGH, Heat, LOW_BATTERY, Level};
 use crate::model;
 use crate::sensor_gap::SensorGap;
-use crate::taskbar_layout::{Cell as TaskbarCell, Group as TaskbarGroup, Tone as TaskbarTone};
+use crate::taskbar_layout::{Cell as TaskbarCell, CellIcon as TaskbarIcon, Group as TaskbarGroup, Tone as TaskbarTone};
 use crate::units::{ByteUnit, ByteUnitExt, GIGA};
 use crate::value_format;
 pub use crate::value_format::{Figure, Recent, Unit};
@@ -382,6 +382,20 @@ fn clipped(text: &str, count: usize) -> String {
 
 /// Short taskbar label for a wireless peripheral, dropping common vendor prefixes
 /// so the model stays recognizable in compact cells.
+
+fn peripheral_icon(kind: &str) -> TaskbarIcon {
+    match kind {
+        "mouse" => TaskbarIcon::Mouse,
+        "headset" => TaskbarIcon::Headset,
+        "keyboard" => TaskbarIcon::Keyboard,
+        "gamepad" => TaskbarIcon::Gamepad,
+        "phone" => TaskbarIcon::Phone,
+        "microphone" => TaskbarIcon::Microphone,
+        "speaker" => TaskbarIcon::Speaker,
+        _ => TaskbarIcon::Peripheral,
+    }
+}
+
 pub fn peripheral_short_name(name: &str) -> String {
     let mut trimmed = name.trim();
     for prefix in [
@@ -777,6 +791,7 @@ pub struct Gauge {
     /// Before a single value on the taskbar, and before the marks of a
     /// device's rates there.
     pub short: String,
+    pub icon: Option<TaskbarIcon>,
     /// One value, or the two rates of a pair (received and sent; read and
     /// written).
     pub parts: Vec<Part>,
@@ -1471,10 +1486,16 @@ pub fn gauges(
                 ]),
                 _ => None,
             };
+            let icon = (metric == Metric::PeripheralBattery).then(|| {
+                peripheral
+                    .map(|dev| peripheral_icon(&dev.kind))
+                    .unwrap_or(TaskbarIcon::Peripheral)
+            });
             Gauge {
                 reading: reading.clone(),
                 name,
                 short,
+                icon,
                 parts: shown.parts,
                 fraction: shown.fraction,
                 bar: shown.bar,
@@ -1831,6 +1852,7 @@ pub fn taskbar_groups(gauges: &[Gauge], timeline: Option<&model::Timeline>) -> V
                         widest: part.widest.clone(),
                         level: gauge.level,
                         quiet: part.quiet,
+                        icon: gauge.icon,
                     }],
                     parts => parts
                         .iter()
@@ -1844,6 +1866,7 @@ pub fn taskbar_groups(gauges: &[Gauge], timeline: Option<&model::Timeline>) -> V
                             widest: part.widest.clone(),
                             level: pair_level(gauge, index),
                             quiet: part.quiet,
+                            icon: None,
                         })
                         .collect(),
                 },
@@ -1869,6 +1892,7 @@ pub fn with_names(
             [cell] => {
                 cell.label = name.clone();
                 cell.name = name.clone();
+                cell.icon = None;
             }
             cells => {
                 for (cell, part) in cells.iter_mut().zip(&gauge.parts) {

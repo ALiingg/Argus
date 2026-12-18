@@ -43,6 +43,27 @@ pub use crate::heat::Level;
 mod column;
 pub use column::lay_out_column;
 
+/// Optional monochrome vector icon drawn in place of a cell's text label on
+/// the taskbar (e.g. wireless headset / mouse / keyboard battery readings).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CellIcon {
+    Mouse,
+    Headset,
+    Keyboard,
+    Gamepad,
+    Phone,
+    Microphone,
+    Speaker,
+    Peripheral,
+}
+
+impl CellIcon {
+    /// Horizontal advance of the icon at label font size `size` (pixels).
+    pub fn width(self, size: i32) -> i32 {
+        size.max(1)
+    }
+}
+
 /// One reading on the taskbar.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Cell {
@@ -66,6 +87,8 @@ pub struct Cell {
     /// `value` says why there is none ("未开启"): in plain ink and as
     /// quiet as a unit, in every style.
     pub quiet: bool,
+    /// When set, the taskbar draws this vector icon instead of the text label.
+    pub icon: Option<CellIcon>,
 }
 
 impl Cell {
@@ -272,6 +295,8 @@ pub struct Run {
     pub value: bool,
     pub paint: Paint,
     pub shade: Shade,
+    /// Vector icon to rasterize instead of `text`, when set.
+    pub icon: Option<CellIcon>,
 }
 
 /// A tile behind a reading, with its curve.
@@ -760,6 +785,7 @@ fn figure(
             value: true,
             paint,
             shade: Shade::Unit,
+            icon: None,
         });
     }
     runs.push(Run {
@@ -770,6 +796,7 @@ fn figure(
         value: true,
         paint,
         shade: cell.value_shade(),
+        icon: None,
     });
 }
 
@@ -795,6 +822,7 @@ fn figure_from(
         value: true,
         paint,
         shade: cell.value_shade(),
+        icon: None,
     });
     if !rest.is_empty() {
         runs.push(Run {
@@ -805,6 +833,7 @@ fn figure_from(
             value: true,
             paint,
             shade: Shade::Unit,
+            icon: None,
         });
     }
 }
@@ -1218,6 +1247,7 @@ impl Mark {
                 value: true,
                 paint: Paint::Ink,
                 shade: Shade::Name,
+                icon: None,
             },
         }
     }
@@ -1266,9 +1296,13 @@ fn labels(
         let tags = (0..column.len())
             .map(|row| column_tag(&columns, index, row, rows).to_owned())
             .collect::<Vec<_>>();
-        let names = tags
+        let names = column
             .iter()
-            .map(|tag| fonts.width(tag, font, false))
+            .zip(&tags)
+            .map(|((cell, _), tag)| match cell.icon {
+                Some(icon) => icon.width(font),
+                None => fonts.width(tag, font, false),
+            })
             .collect::<Vec<_>>();
         let values = column
             .iter()
@@ -1284,7 +1318,7 @@ fn labels(
                 *value,
                 fonts.width(&cell.widest, font, true),
             );
-            let row_width = if tags[row].is_empty() {
+            let row_width = if cell.icon.is_none() && tags[row].is_empty() {
                 room
             } else {
                 name + inner + room
@@ -1312,7 +1346,7 @@ fn labels(
                 layout.light(&first.key, rect, Shape::Button);
             }
             let y = top + row as i32 * line + baseline;
-            if !tag.is_empty() {
+            if cell.icon.is_some() || !tag.is_empty() {
                 let (paint, shade) = label_paint(look, group.tone);
                 layout.runs.push(Run {
                     text: tag.clone(),
@@ -1322,6 +1356,7 @@ fn labels(
                     value: false,
                     paint,
                     shade,
+                    icon: cell.icon,
                 });
             }
             layout.runs.push(Run {
@@ -1332,6 +1367,7 @@ fn labels(
                 value: true,
                 paint: value_paint(cell, group.tone, look),
                 shade: cell.value_shade(),
+                icon: None,
             });
         }
         x += width;
@@ -1370,7 +1406,10 @@ fn curves(
         let paint = curve_paint(group);
         let (width, curve) = match group.cells.as_slice() {
             [cell] => {
-                let name = fonts.width(cell.tag(), small, false);
+                let name = match cell.icon {
+                    Some(icon) => icon.width(small),
+                    None => fonts.width(cell.tag(), small, false),
+                };
                 let room = figure_width(fonts, &cell.widest, body, small).max(figure_width(
                     fonts,
                     &cell.value,
@@ -1388,6 +1427,7 @@ fn curves(
                     value: false,
                     paint: tag_paint,
                     shade: tag_shade,
+                    icon: cell.icon,
                 });
                 figure(
                     &mut layout.runs,
@@ -1431,6 +1471,7 @@ fn curves(
                         value: true,
                         paint: lbl_paint,
                         shade: lbl_shade,
+                        icon: None,
                     });
                     figure(
                         &mut layout.runs,
@@ -1514,8 +1555,13 @@ fn capsules(
                     value: false,
                     paint: tag_paint,
                     shade: tag_shade,
+                    icon: cell.icon,
                 });
-                x += fonts.width(cell.tag(), name_size, false) + px(5.);
+                let label_w = match cell.icon {
+                    Some(icon) => icon.width(name_size),
+                    None => fonts.width(cell.tag(), name_size, false),
+                };
+                x += label_w + px(5.);
                 // The value right after its name, as rates follow their
                 // arrows: room held for a wider one lies after it.
                 figure_from(
@@ -1545,6 +1591,7 @@ fn capsules(
                         value: true,
                         paint: lbl_paint,
                         shade: lbl_shade,
+                        icon: None,
                     });
                     x += fonts.width(&cell.label, name_size, true) + px(4.);
                     // The rate right after its arrow; room for a wider one
@@ -1615,7 +1662,11 @@ fn figures(
                     figure_width(fonts, &cell.value, large, unit),
                     figure_width(fonts, &cell.widest, large, unit),
                 );
-                let width = fonts.width(cell.tag(), name_size, false).max(room);
+                let label_w = match cell.icon {
+                    Some(icon) => icon.width(name_size),
+                    None => fonts.width(cell.tag(), name_size, false),
+                };
+                let width = label_w.max(room);
                 let (tag_paint, tag_shade) = label_paint(look, group.tone);
                 layout.runs.push(Run {
                     text: cell.tag().to_owned(),
@@ -1625,6 +1676,7 @@ fn figures(
                     value: false,
                     paint: tag_paint,
                     shade: tag_shade,
+                    icon: cell.icon,
                 });
                 // The figure starts under its name: room left over for a
                 // wider value lies after it, not between the columns' text.
@@ -1670,6 +1722,7 @@ fn figures(
                         value: true,
                         paint: lbl_paint,
                         shade: lbl_shade,
+                        icon: None,
                     });
                     figure(
                         &mut layout.runs,

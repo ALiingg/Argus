@@ -20,6 +20,7 @@
 //! of that room, centred in the column: changing values seldom move it. A
 //! taskbar narrower than 32 px (at 100 %) shows nothing.
 use super::{
+    CellIcon,
     Cell, Fonts, Group, Layout, Lit, Look, Mark, Paint, Pill, Reserve, Run, Shade, Shape, Spot,
     Style, Target, Tile, curve_paint, figure, figure_width, font_size, held, keys, label_paint,
     size_scale, split, value_paint,
@@ -195,6 +196,7 @@ struct Name<'t> {
     paint: Paint,
     shade: Shade,
     dot: Option<Paint>,
+    icon: Option<CellIcon>,
 }
 
 /// Where a value's unit goes.
@@ -362,7 +364,7 @@ impl<F: Fonts> Column<'_, F> {
     ) -> (i32, i32, i32) {
         let (dot, dot_gap, unit_gap) = self.name_gaps(name);
         let unit_size = (sizes.unit * size + sizes.name / 2) / sizes.name.max(1);
-        let text = self.fonts.width(name.text, size, name.value);
+        let text = match name.icon { Some(icon) => icon.width(size), None => self.fonts.width(name.text, size, name.value) };
         let unit = unit.map_or(0, |(now, widest)| {
             self.fonts
                 .width(now, unit_size, true)
@@ -406,7 +408,7 @@ impl<F: Fonts> Column<'_, F> {
         sizes: Sizes,
     ) -> Option<([f32; 2], f32)> {
         let height = line(sizes.name);
-        if name.text.is_empty() && name.dot.is_none() && unit.is_none() {
+        if name.icon.is_none() && name.text.is_empty() && name.dot.is_none() && unit.is_none() {
             return None;
         }
         let room = self.right - self.left;
@@ -435,6 +437,7 @@ impl<F: Fonts> Column<'_, F> {
                 value: name.value,
                 paint: name.paint,
                 shade: name.shade,
+                icon: name.icon,
             });
             x += text + unit_gap;
         }
@@ -447,6 +450,7 @@ impl<F: Fonts> Column<'_, F> {
                 value: true,
                 paint: unit_paint,
                 shade: Shade::Unit,
+                icon: None,
             });
         }
         self.y += height;
@@ -480,6 +484,7 @@ impl<F: Fonts> Column<'_, F> {
                 value: true,
                 paint,
                 shade: cell.value_shade(),
+                icon: None,
             });
         } else {
             figure(
@@ -512,6 +517,7 @@ impl<F: Fonts> Column<'_, F> {
                 value: true,
                 paint,
                 shade: Shade::Unit,
+                icon: None,
             });
         }
         self.y += height;
@@ -531,6 +537,7 @@ impl<F: Fonts> Column<'_, F> {
                 paint: lbl_paint,
                 shade: lbl_shade,
                 dot: None,
+                icon: cell.icon,
             };
             self.reading(cell, name, value_paint(cell, group.tone, self.look), sizes);
         }
@@ -590,6 +597,7 @@ impl<F: Fonts> Column<'_, F> {
                         paint,
                         shade,
                         dot: None,
+                        icon: cell.icon,
                     };
                     self.reading(cell, name, value_paint(cell, group.tone, self.look), sizes);
                 }
@@ -632,6 +640,7 @@ impl<F: Fonts> Column<'_, F> {
                         paint: lbl_paint,
                         shade: lbl_shade,
                         dot: None,
+                        icon: cell.icon,
                     };
                     self.reading(cell, name, value_paint(cell, group.tone, self.look), large);
                 }
@@ -678,6 +687,7 @@ impl<F: Fonts> Column<'_, F> {
                         paint: lbl_paint,
                         shade: lbl_shade,
                         dot: None,
+                        icon: cell.icon,
                     };
                     self.reading(cell, name, value_paint(cell, group.tone, self.look), sizes);
                 }
@@ -734,6 +744,7 @@ impl<F: Fonts> Column<'_, F> {
                         paint: lbl_paint,
                         shade: lbl_shade,
                         dot: Some(paint),
+                        icon: cell.icon,
                     };
                     self.reading(cell, name, value_paint(cell, group.tone, self.look), sizes)
                 }

@@ -19,6 +19,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use windows::Win32::Graphics::DirectWrite::*;
 use windows::core::{BOOL, HSTRING, IUnknown, Interface, Ref, implement};
 
+mod icons;
 mod masks;
 use masks::{Mask, RunMasks};
 
@@ -1450,5 +1451,47 @@ mod tests {
             height * zoom as u32,
             &path.replace(".png", "-4x.png"),
         );
+    }
+
+    #[test]
+    fn peripheral_vector_icons_paint_cleanly_in_taskbar_labels() {
+        let Some(painter) = Painter::new(16, "", 0) else {
+            return;
+        };
+        let groups = vec![
+            Group {
+                cells: vec![Cell {
+                    label: "BlackSh…".into(),
+                    value: "12%".into(),
+                    widest: "100%".into(),
+                    level: Level::High,
+                    icon: Some(super::CellIcon::Headset),
+                    ..Cell::default()
+                }],
+                tone: Tone::Battery,
+                history: Vec::new(),
+            },
+            Group {
+                cells: vec![Cell {
+                    label: "Viper V…".into(),
+                    value: "9%".into(),
+                    widest: "100%".into(),
+                    level: Level::High,
+                    icon: Some(super::CellIcon::Mouse),
+                    ..Cell::default()
+                }],
+                tone: Tone::Battery,
+                history: Vec::new(),
+            },
+        ];
+        let layout = lay_out(&groups, 48, 1.25, look(Style::Labels), &painter, None);
+        assert!(layout.runs.iter().any(|r| r.icon == Some(super::CellIcon::Headset)));
+        assert!(layout.runs.iter().any(|r| r.icon == Some(super::CellIcon::Mouse)));
+        let pixels = painter.paint(&layout, true, None, 1.25).unwrap();
+        let opaque_pixels = pixels
+            .chunks_exact(4)
+            .filter(|px| px[3] > 120)
+            .count();
+        assert!(opaque_pixels > 80, "expected icon + text pixels, got {opaque_pixels}");
     }
 }

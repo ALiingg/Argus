@@ -32,11 +32,16 @@ impl RunMasks {
                 mask.bounds.clear();
                 mask.ink.clear();
                 *key = None;
-                let Some(layout) = painter.text(&run.text, run.size as f32, run.value) else {
-                    continue;
+                let ok = if let Some(icon) = run.icon {
+                    icons::rasterize(painter, run, icon, mask)
+                } else {
+                    let Some(layout) = painter.text(&run.text, run.size as f32, run.value) else {
+                        continue;
+                    };
+                    let origin = [run.x as f32, run.baseline as f32];
+                    painter.rasterize(&layout, mask, &mut scratch.samples, origin)
                 };
-                let origin = [run.x as f32, run.baseline as f32];
-                if painter.rasterize(&layout, mask, &mut scratch.samples, origin)
+                if ok
                     && mask.ink.capacity() <= MAX_BYTES_PER_RUN
                     && run.text.len() <= 128
                 {
