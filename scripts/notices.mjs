@@ -186,7 +186,7 @@ function render(rust, native, assets) {
   return `${out.join("\n")}\n`;
 }
 
-const text = render(crates(), [...vendored(),{name:"Native installer templates (Tauri-derived)",version:"2.12.3",license:"MIT OR Apache-2.0",url:"https://github.com/tauri-apps/tauri",texts:[readFileSync(join(root,"packaging/windows/LICENSE-TAURI-MIT"),"utf8"),readFileSync(join(root,"packaging/windows/LICENSE-TAURI-APACHE"),"utf8")]}], bundled());
+const text = render(crates(), [...vendored(),{name:"Wireless-Device-Battery-Monitor",version:"vendored",license:"GPL-3.0-or-later",url:"https://github.com/krisgfx9/Wireless-Device-Battery-Monitor",texts:licenseTexts(join(root,"crates/argus-peripheral-battery/vendor/wdbm"))},{name:"Native installer templates (Tauri-derived)",version:"2.12.3",license:"MIT OR Apache-2.0",url:"https://github.com/tauri-apps/tauri",texts:[readFileSync(join(root,"packaging/windows/LICENSE-TAURI-MIT"),"utf8"),readFileSync(join(root,"packaging/windows/LICENSE-TAURI-APACHE"),"utf8")]}], bundled());
 const path = join(root, OUT);
 if (process.argv.includes("--check")) {
   if (!existsSync(path) || readFileSync(path, "utf8") !== text) {

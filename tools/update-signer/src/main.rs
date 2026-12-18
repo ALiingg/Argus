@@ -48,8 +48,10 @@ fn sign_release(version: &str, files: &[String]) -> Result<()> {
         std::env::var("ARGUS_SIGNING_PRIVATE_KEY").context("release signing key unavailable")?;
     let text = String::from_utf8(STANDARD.decode(encoded.trim())?)
         .context("invalid signing key encoding")?;
-    let password = std::env::var("ARGUS_SIGNING_PRIVATE_KEY_PASSWORD").unwrap_or_default();
-    let key = minisign::SecretKeyBox::from_string(&text)?.into_secret_key(Some(password))?;
+    let password = std::env::var("ARGUS_SIGNING_PRIVATE_KEY_PASSWORD")
+        .ok()
+        .filter(|p| !p.is_empty());
+    let key = minisign::SecretKeyBox::from_string(&text)?.into_secret_key(password)?;
     let pq_key = pq_key()?;
     for file in files {
         let data = fs::read(file).with_context(|| format!("reading {file}"))?;
@@ -84,6 +86,22 @@ fn pq_keygen(file: &str) -> Result<()> {
     Ok(())
 }
 
+fn minisign_keygen(file: &str) -> Result<()> {
+    let keys = minisign::KeyPair::generate_unencrypted_keypair(minisign::KeyAlgorithm::Ed25519)?;
+    let sk_b64 = STANDARD.encode(keys.sk.to_box(None)?.to_string());
+    let pk_b64 = STANDARD.encode(keys.pk.to_box()?.to_string());
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(file)
+        .and_then(|mut out| std::io::Write::write_all(&mut out, sk_b64.as_bytes()))
+        .with_context(|| format!("writing {file}"))?;
+    println!("minisign secret key (base64) written to {file}; keep it offline, never in the repository");
+    println!("public key (resources/app.json, updater.pubkey):");
+    println!("{pk_b64}");
+    Ok(())
+}
+
 fn print_public(key: &SecretKey) {
     println!("key id {}", key.id());
     println!("public key (resources/app.json, updater.pqPubkeys):");
@@ -93,6 +111,7 @@ fn print_public(key: &SecretKey) {
 fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args.as_slice() {
+        [command, file] if command == "minisign-keygen" => minisign_keygen(file),
         [command, file] if command == "pq-keygen" => pq_keygen(file),
         [command, file] if command == "pq-public" => {
             let text = fs::read_to_string(file).with_context(|| format!("reading {file}"))?;
@@ -101,7 +120,7 @@ fn main() -> Result<()> {
         }
         [version, files @ ..] if !files.is_empty() => sign_release(version, files),
         _ => anyhow::bail!(
-            "usage: argus-update-signer VERSION FILE... | pq-keygen SECRET_FILE | pq-public SECRET_FILE"
+            "usage: argus-update-signer VERSION FILE... | minisign-keygen SECRET_FILE | pq-keygen SECRET_FILE | pq-public SECRET_FILE"
         ),
     }
 }

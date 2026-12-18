@@ -14,7 +14,7 @@ edition = "2024"
 rust-version = "1.100.0"
 license = "AGPL-3.0-or-later"
 authors = ["Argus contributors"]
-repository = "https://github.com/Ray-lea/Argus"
+repository = "https://github.com/ALiingg/Argus"
 homepage = "https://argustask.com"
 
 [workspace.dependencies]

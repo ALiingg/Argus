@@ -4,7 +4,16 @@
 
 # Argus
 
-**A fast, modern, information-rich Windows task manager**
+**A fast, modern, information-rich Windows task manager (Unofficial Fork)**
+
+> **Modification & License Notice (AGPL-3.0 §5)**
+>
+> This repository ([ALiingg/Argus](https://github.com/ALiingg/Argus)) is an unofficial modified fork of [Ray-lea/Argus](https://github.com/Ray-lea/Argus) ([AGPL-3.0-or-later](../LICENSE)), modified since December 2026.
+> Key additions:
+> - **Arbitrary CPU Set / AMD Dual-CCD Scheduling & Persistent Rules** with game-folder matching and process badges.
+> - **Native Screenshot Suite** with region capture, annotation, floating pin, magnifier, and offline OCR.
+> - **Wireless Peripheral Battery Monitoring & Taskbar Icons** powered by the driver core of [krisgfx9/Wireless-Device-Battery-Monitor](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor) ([GPL-3.0](../crates/argus-peripheral-battery/vendor/wdbm/LICENSE); see [THIRD-PARTY-NOTICES.txt](../THIRD-PARTY-NOTICES.txt)), with vector device icons and green charging bolt indicator.
+> - **Independent Auto-Updater**: signed with independent fork release keys and configured to update exclusively from [ALiingg/Argus](https://github.com/ALiingg/Argus/releases). Please report fork-specific issues here rather than upstream.
 
 <!-- languages:start · node scripts/lang-bar.mjs -->
 <p align="center">
@@ -27,8 +36,8 @@
 
 <a href="https://argustask.com/en/"><picture><source media="(prefers-color-scheme: dark)" srcset="../docs/images/website/en-dark.svg"><img src="../docs/images/website/en-light.svg" alt="Website &amp; Live Demo"></picture></a>
 
-[![Latest release](https://img.shields.io/github/v/release/Ray-lea/Argus?include_prereleases&sort=semver&label=release&color=2f80ed)](https://github.com/Ray-lea/Argus/releases)
-[![Downloads](https://img.shields.io/github/downloads/Ray-lea/Argus/total?label=downloads&color=2ea44f)](https://github.com/Ray-lea/Argus/releases)
+[![Latest release](https://img.shields.io/github/v/release/ALiingg/Argus?include_prereleases&sort=semver&label=release&color=2f80ed)](https://github.com/ALiingg/Argus/releases)
+[![Downloads](https://img.shields.io/github/downloads/ALiingg/Argus/total?label=downloads&color=2ea44f)](https://github.com/ALiingg/Argus/releases)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20(x64%20%C2%B7%20ARM64)-0078D4)](#-system-requirements)
 [![License](https://img.shields.io/badge/license-AGPL--3.0--or--later-A42E2B?logo=gnu&logoColor=white)](../LICENSE)
 
