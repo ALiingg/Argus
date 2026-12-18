@@ -80,13 +80,16 @@
       "gpu": "GPU",
       "disk": "Laufwerk",
       "network": "Netzwerk",
-      "other": "Sonstiges"
+      "other": "Sonstiges",
+      "peripheral": "Peripherals"
     },
     "all": {
       "disk": "Datenträger (smart)",
       "diskDetail": "Summe, Aktivität/Temp. max.",
       "network": "Alle Netzwerkadapter",
-      "networkDetail": "Datenrate summiert"
+      "networkDetail": "Datenrate summiert",
+      "peripheral": "All wireless peripherals",
+      "peripheralDetail": "Lowest discharging device"
     },
     "gpuMemory": "{memory} dediziert",
     "gpuMain": "{memory} · Standard-GPU",
@@ -201,7 +204,13 @@
     },
     "read": "L",
     "write": "S",
-    "onDevice": "{device} {metric}"
+    "onDevice": "{device} {metric}",
+    "peripheralBattery": {
+      "name": "Peripheral battery",
+      "short": "Perip",
+      "option": "Battery level",
+      "tag": "Battery"
+    }
   },
   "desktop": {
     "title": "Desktopanzeige",
@@ -483,5 +492,9 @@
     "reset": "Standardwerte wiederherstellen",
     "resetAll": "Alle zurücksetzen",
     "note": "Die Datenträgertemperatur folgt der vom Datenträger gemeldeten Warntemperatur, ohne Meldung 70 °C; die Akkuladung zählt nur im Akkubetrieb; Netzwerkraten haben keinen Schwellenwert, sofern keiner festgelegt ist."
+  },
+  "peripheralLowBattery": {
+    "title": "Low peripheral battery",
+    "body": "{name} is at {percent}% battery."
   }
 }

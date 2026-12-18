@@ -80,13 +80,16 @@
       "gpu": "GPU",
       "disk": "القرص",
       "network": "الشبكة",
-      "other": "أخرى"
+      "other": "أخرى",
+      "peripheral": "Peripherals"
     },
     "all": {
       "disk": "عرض القرص الذكي",
       "diskDetail": "السرعة الإجمالية وأقصى نشاط وأعلى حرارة",
       "network": "جميع محوّلات الشبكة",
-      "networkDetail": "المعدل الإجمالي"
+      "networkDetail": "المعدل الإجمالي",
+      "peripheral": "All wireless peripherals",
+      "peripheralDetail": "Lowest discharging device"
     },
     "gpuMemory": "{memory} مخصصة",
     "gpuMain": "{memory} · GPU الافتراضي",
@@ -201,7 +204,13 @@
     },
     "read": "R",
     "write": "W",
-    "onDevice": "{device} {metric}"
+    "onDevice": "{device} {metric}",
+    "peripheralBattery": {
+      "name": "Peripheral battery",
+      "short": "Perip",
+      "option": "Battery level",
+      "tag": "Battery"
+    }
   },
   "desktop": {
     "title": "شاشة سطح المكتب",
@@ -499,5 +508,9 @@
     "reset": "استعادة الافتراضيات",
     "resetAll": "استعادة كل الافتراضيات",
     "note": "تتبع حرارة القرص درجة التحذير التي يبلغ عنها القرص، أو 70 °C في غيابها؛ ولا تُحتسب شحنة البطارية إلا عند العمل على البطارية؛ ولا حدود لمعدلات الشبكة ما لم يُضبط حد."
+  },
+  "peripheralLowBattery": {
+    "title": "Low peripheral battery",
+    "body": "{name} is at {percent}% battery."
   }
 }

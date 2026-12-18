@@ -55,7 +55,7 @@ impl Bounds {
             high: limit.high.or(built_in),
             critical: limit.critical,
             hold: limit.hold,
-            falling: limited == Metric::Battery,
+            falling: matches!(limited, Metric::Battery | Metric::PeripheralBattery),
             rate: matches!(
                 limited,
                 Metric::Network

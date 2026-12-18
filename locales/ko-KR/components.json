@@ -80,13 +80,16 @@
       "gpu": "GPU",
       "disk": "디스크",
       "network": "네트워크",
-      "other": "기타"
+      "other": "기타",
+      "peripheral": "Peripherals"
     },
     "all": {
       "disk": "전체 디스크 요약",
       "diskDetail": "속도는 합계, 활성 시간과 온도는 최댓값",
       "network": "모든 네트워크 어댑터",
-      "networkDetail": "속도는 합계"
+      "networkDetail": "속도는 합계",
+      "peripheral": "All wireless peripherals",
+      "peripheralDetail": "Lowest discharging device"
     },
     "gpuMemory": "전용 GPU 메모리 {memory}",
     "gpuMain": "{memory} · 기본 GPU",
@@ -201,7 +204,13 @@
     },
     "read": "R",
     "write": "W",
-    "onDevice": "{device} {metric}"
+    "onDevice": "{device} {metric}",
+    "peripheralBattery": {
+      "name": "Peripheral battery",
+      "short": "Perip",
+      "option": "Battery level",
+      "tag": "Battery"
+    }
   },
   "desktop": {
     "title": "데스크톱 모니터",
@@ -471,5 +480,9 @@
     "reset": "기본값으로 복원",
     "resetAll": "모두 기본값으로 복원",
     "note": "디스크 온도는 디스크가 보고하는 경고 온도를 따르며, 보고하지 않으면 70 °C입니다. 배터리 잔량은 배터리 사용 시에만 적용됩니다. 네트워크 속도는 따로 정하지 않으면 임계값이 없습니다."
+  },
+  "peripheralLowBattery": {
+    "title": "Low peripheral battery",
+    "body": "{name} is at {percent}% battery."
   }
 }

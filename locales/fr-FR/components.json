@@ -80,13 +80,16 @@
       "gpu": "GPU",
       "disk": "Disque",
       "network": "Réseau",
-      "other": "Autres"
+      "other": "Autres",
+      "peripheral": "Peripherals"
     },
     "all": {
       "disk": "Disques (intelligent)",
       "diskDetail": "Débit total, activité/temp. max.",
       "network": "Tous les adaptateurs réseau",
-      "networkDetail": "Débit total"
+      "networkDetail": "Débit total",
+      "peripheral": "All wireless peripherals",
+      "peripheralDetail": "Lowest discharging device"
     },
     "gpuMemory": "{memory} dédiés",
     "gpuMain": "{memory} · GPU par défaut",
@@ -201,7 +204,13 @@
     },
     "read": "L",
     "write": "É",
-    "onDevice": "{device} {metric}"
+    "onDevice": "{device} {metric}",
+    "peripheralBattery": {
+      "name": "Peripheral battery",
+      "short": "Perip",
+      "option": "Battery level",
+      "tag": "Battery"
+    }
   },
   "desktop": {
     "title": "Moniteur de bureau",
@@ -487,5 +496,9 @@
     "reset": "Rétablir les valeurs par défaut",
     "resetAll": "Tout rétablir",
     "note": "La température du disque suit la température d’alerte signalée par le disque, ou 70 °C à défaut ; la charge de la batterie ne compte que sur batterie ; les débits réseau n’ont pas de seuil sauf s’il est défini."
+  },
+  "peripheralLowBattery": {
+    "title": "Low peripheral battery",
+    "body": "{name} is at {percent}% battery."
   }
 }

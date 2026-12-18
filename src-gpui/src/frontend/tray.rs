@@ -182,6 +182,16 @@ pub(in crate::frontend) struct Tile {
     device: String,
 }
 
+/// One wireless peripheral shown on the tray hover card.
+#[derive(Clone, Default, PartialEq)]
+struct PeripheralCardRow {
+    name: String,
+    percent: Option<u8>,
+    charging: bool,
+    asleep: bool,
+    level_text: String,
+}
+
 /// What a flyout shows, taken from the desktop with each sample.
 #[derive(Clone, Default, PartialEq)]
 pub(in crate::frontend) struct Readings {
@@ -190,6 +200,7 @@ pub(in crate::frontend) struct Readings {
     gpu: Option<f64>,
     received: String,
     sent: String,
+    peripherals: Vec<PeripheralCardRow>,
     tiles: [Tile; 4],
     busiest: Vec<Busy>,
     update: Option<String>,
@@ -1008,6 +1019,64 @@ impl Flyout {
                             .child(format!("↓ {}   ↑ {}", r.received, r.sent)),
                     ),
             )
+            .when(!r.peripherals.is_empty(), |d| {
+                d.child(div().h(px(1.)).mx(px(-12.)).my(px(10.)).bg(p.stroke))
+                    .child(
+                        div()
+                            .flex()
+                            .flex_col()
+                            .gap(px(7.))
+                            .children(r.peripherals.iter().map(|dev| {
+                                let pct = dev.percent.map(f64::from);
+                                let low = dev
+                                    .percent
+                                    .is_some_and(|v| v <= 20 && !dev.charging && !dev.asleep);
+                                let fill = if low {
+                                    p.danger
+                                } else if dev.asleep {
+                                    p.muted
+                                } else {
+                                    p.battery
+                                };
+                                let value = match (dev.percent, dev.charging, dev.asleep) {
+                                    (Some(v), true, _) => format!("⚡{v}%"),
+                                    (Some(v), false, true) => format!("{v}%"),
+                                    (Some(v), false, false) => format!("{v}%"),
+                                    (None, _, _) if !dev.level_text.is_empty() => {
+                                        dev.level_text.clone()
+                                    }
+                                    (None, _, _) => "—".to_owned(),
+                                };
+                                div()
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(8.))
+                                    .child(
+                                        div()
+                                            .w(px(74.))
+                                            .flex_shrink_0()
+                                            .truncate()
+                                            .text_color(if dev.asleep { p.faint } else { p.muted })
+                                            .child(dev.name.clone()),
+                                    )
+                                    .child(div().flex_1().child(bar(pct.unwrap_or(0.), fill)))
+                                    .child(
+                                        div()
+                                            .w(px(44.))
+                                            .text_right()
+                                            .font_weight(FontWeight::SEMIBOLD)
+                                            .text_color(if low {
+                                                p.danger
+                                            } else if dev.asleep {
+                                                p.muted
+                                            } else {
+                                                p.ink
+                                            })
+                                            .child(value),
+                                    )
+                            })),
+                    )
+            })
             .child(div().h(px(1.)).mx(px(-12.)).my(px(10.)).bg(p.stroke))
             .child(
                 div()
@@ -1597,6 +1666,17 @@ impl Desktop {
         };
         let rx_text = rate(received);
         let tx_text = rate(sent);
+        let peripherals = hw
+            .peripheral_batteries
+            .iter()
+            .map(|dev| PeripheralCardRow {
+                name: argus_view_logic::monitor_projection::peripheral_short_name(&dev.name),
+                percent: dev.percent,
+                charging: dev.charging,
+                asleep: dev.asleep,
+                level_text: dev.level_text.clone(),
+            })
+            .collect::<Vec<_>>();
         let update = self
             .held
             .updates
@@ -1610,6 +1690,7 @@ impl Desktop {
                 gpu: gpu.map(|g| f64::from(g.util)),
                 received: rx_text,
                 sent: tx_text,
+                peripherals,
                 update,
                 paused: self.paused,
                 menu,
@@ -1714,6 +1795,7 @@ impl Desktop {
             gpu: gpu.map(|g| f64::from(g.util)),
             received: rx_text,
             sent: tx_text,
+            peripherals,
             tiles,
             busiest,
             update,

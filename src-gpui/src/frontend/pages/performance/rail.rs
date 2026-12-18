@@ -230,7 +230,7 @@ impl RowDrag {
 }
 
 pub(in crate::frontend) use argus_view_logic::monitor_projection::{
-    battery_key, disk_key, distinct, gpu_key, nic_key, npu_key,
+    battery_key, disk_key, distinct, gpu_key, nic_key, npu_key, peripheral_battery_key,
 };
 
 /// Which of the devices (by stable key, in list order) the list shows: those

@@ -661,5 +661,31 @@
     "serial": "Seriennummer",
     "manufactured": "Herstellungsdatum",
     "wornNote": "Die volle Ladekapazität ist auf {percent}% der Auslegungskapazität gesunken."
+  },
+  "peripheral": {
+    "refresh": "Refresh",
+    "refreshing": "Refreshing wireless peripheral batteries…",
+    "type": "Device type",
+    "connection": "Connection",
+    "deviceId": "Device ID",
+    "vendorId": "Vendor ID",
+    "detail": "Details",
+    "lowNote": "Wireless peripheral battery is at {percent}%. Charge soon.",
+    "state": {
+      "charging": "Charging",
+      "discharging": "On battery",
+      "full": "Fully charged",
+      "asleep": "Asleep"
+    },
+    "kind": {
+      "mouse": "Mouse",
+      "headset": "Headset",
+      "keyboard": "Keyboard",
+      "gamepad": "Controller",
+      "phone": "Phone",
+      "microphone": "Microphone",
+      "speaker": "Speaker",
+      "other": "Wireless peripheral"
+    }
   }
 }

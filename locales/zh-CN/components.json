@@ -80,13 +80,16 @@
       "gpu": "GPU",
       "disk": "磁盘",
       "network": "网络",
-      "other": "其他"
+      "other": "其他",
+      "peripheral": "无线外设"
     },
     "all": {
       "disk": "磁盘智能显示",
       "diskDetail": "速度为合计，活动时间与温度取最高",
       "network": "全部网卡",
-      "networkDetail": "速率为合计"
+      "networkDetail": "速率为合计",
+      "peripheral": "全部无线外设",
+      "peripheralDetail": "自动显示电量最低的未充电外设"
     },
     "gpuMemory": "专用显存 {memory}",
     "gpuMain": "{memory} · 默认显卡",
@@ -201,7 +204,13 @@
     },
     "read": "读",
     "write": "写",
-    "onDevice": "{device} {metric}"
+    "onDevice": "{device} {metric}",
+    "peripheralBattery": {
+      "name": "外设电量",
+      "short": "外设",
+      "option": "电量",
+      "tag": "电量"
+    }
   },
   "desktop": {
     "title": "桌面监控",
@@ -471,5 +480,9 @@
     "reset": "恢复默认值",
     "resetAll": "恢复全部默认值",
     "note": "磁盘温度默认取磁盘报告的警告温度，未报告时为 70 °C；电量仅在未接通电源时判断；网络速率默认不设阈值。"
+  },
+  "peripheralLowBattery": {
+    "title": "无线外设电量低",
+    "body": "{name} 电量仅剩 {percent}%，请及时充电。"
   }
 }

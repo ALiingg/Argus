@@ -13,6 +13,7 @@ mod kernel_sensors;
 mod memory;
 mod net;
 mod npu;
+mod peripheral_battery;
 #[cfg(windows)]
 mod nvml;
 #[cfg(windows)]
@@ -46,6 +47,10 @@ pub use kernel_sensors::{
 pub use memory::MemoryInfo;
 pub use net::{NicInfo, NicStats};
 pub use npu::NpuStats;
+pub use peripheral_battery::{
+    PeripheralBatteryComponent, PeripheralBatteryStats, request_peripheral_battery_refresh,
+    shutdown_peripheral_battery,
+};
 pub use sensors::{CpuIdle, CpuPower, MeterPowerOrigin};
 pub use vendor_gpu::GpuPowerSource;
 
@@ -79,6 +84,7 @@ pub struct Hardware {
     pub gpus: Vec<GpuStats>,
     pub npus: Vec<NpuStats>,
     pub batteries: Vec<BatteryStats>,
+    pub peripheral_batteries: Vec<PeripheralBatteryStats>,
 }
 
 /// Comet Lake S/H: the Gen9 GT register layout, not the newer Xe layout.
@@ -186,6 +192,7 @@ pub struct HardwareTracker {
     gpus: gpu::GpuTracker,
     npus: npu::NpuTracker,
     batteries: battery::BatteryTracker,
+    peripheral_batteries: peripheral_battery::PeripheralBatteryTracker,
 }
 
 #[cfg(windows)]
@@ -226,6 +233,10 @@ impl HardwareTracker {
             gpus: startup_phase("hardware.gpus", || gpu::GpuTracker::new(&npu_luids)),
             npus,
             batteries: startup_phase("hardware.batteries", battery::BatteryTracker::new),
+            peripheral_batteries: startup_phase(
+                "hardware.peripheral-batteries",
+                peripheral_battery::PeripheralBatteryTracker::new,
+            ),
         };
         startup_phase("hardware.prime", || t.sample(BusyGpuSet(&[]))); // establish baselines for rates
         t
@@ -262,6 +273,9 @@ impl HardwareTracker {
             }),
             batteries: crate::diagnostics::sample_phase("battery", || {
                 startup_phase("hardware.battery-sample", || self.batteries.sample())
+            }),
+            peripheral_batteries: crate::diagnostics::sample_phase("peripheral-battery", || {
+                self.peripheral_batteries.sample()
             }),
         }
     }

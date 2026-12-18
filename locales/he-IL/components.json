@@ -80,13 +80,16 @@
       "gpu": "GPU",
       "disk": "דיסק",
       "network": "רשת",
-      "other": "אחר"
+      "other": "אחר",
+      "peripheral": "Peripherals"
     },
     "all": {
       "disk": "תצוגת דיסק חכמה",
       "diskDetail": "מהירות כוללת, פעילות וטמפ׳ מרביות",
       "network": "כל מתאמי הרשת",
-      "networkDetail": "קצב כולל"
+      "networkDetail": "קצב כולל",
+      "peripheral": "All wireless peripherals",
+      "peripheralDetail": "Lowest discharging device"
     },
     "gpuMemory": "{memory} ייעודי",
     "gpuMain": "{memory} · GPU ברירת מחדל",
@@ -201,7 +204,13 @@
     },
     "read": "ק",
     "write": "כ",
-    "onDevice": "{metric} של {device}"
+    "onDevice": "{metric} של {device}",
+    "peripheralBattery": {
+      "name": "Peripheral battery",
+      "short": "Perip",
+      "option": "Battery level",
+      "tag": "Battery"
+    }
   },
   "desktop": {
     "title": "צג בשולחן העבודה",
@@ -487,5 +496,9 @@
     "reset": "שחזר ברירות מחדל",
     "resetAll": "שחזר את כל ברירות המחדל",
     "note": "טמפרטורת הדיסק מתבססת על טמפרטורת האזהרה שהדיסק מדווח, או על 70 °C אם אין כזו; טעינת הסוללה נלקחת בחשבון רק בעבודה על סוללה; לקצבי רשת אין סף אלא אם הוגדר."
+  },
+  "peripheralLowBattery": {
+    "title": "Low peripheral battery",
+    "body": "{name} is at {percent}% battery."
   }
 }

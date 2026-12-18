@@ -205,6 +205,18 @@ pub(in crate::frontend::pages::performance) fn available_devices(
             disk: None,
         });
     }
+    for (index, dev) in hw.peripheral_batteries.iter().enumerate() {
+        out.push(Device {
+            id: format!("peripheral:{}", dev.key),
+            title: dev.name.clone(),
+            model: dev.via.clone(),
+            color: p.battery,
+            kind: "peripheral",
+            index,
+            stable: rail::peripheral_battery_key(dev),
+            disk: None,
+        });
+    }
     let stable = rail::distinct(
         out.iter_mut()
             .map(|device| std::mem::take(&mut device.stable))
@@ -846,6 +858,24 @@ impl Desktop {
                     format!("{percent}  {}", battery_state(state))
                 }
             }
+            "peripheral" => {
+                let Some(dev) = hw.peripheral_batteries.get(device.index) else {
+                    return device.model.clone();
+                };
+                let level = dev
+                    .percent
+                    .map(|v| format!("{v}%"))
+                    .or_else(|| (!dev.level_text.is_empty()).then(|| dev.level_text.clone()))
+                    .unwrap_or_else(missing);
+                let tail = match dev.state.as_str() {
+                    "charging" | "full" | "asleep" => {
+                        label(&format!("performance.peripheral.state.{}", dev.state))
+                    }
+                    _ if !dev.via.is_empty() => dev.via.clone(),
+                    _ => label("performance.peripheral.state.discharging"),
+                };
+                format!("{level}  {tail}")
+            }
             _ => device.model.clone(),
         }
     }
@@ -883,6 +913,13 @@ impl Desktop {
             ),
             "npu" => (
                 vec![Line::new(format!("hardware.npus.{}.util", device.index), c)],
+                Scale::Fixed(100.),
+            ),
+            "peripheral" => (
+                vec![Line::new(
+                    format!("hardware.peripheralBatteries.{}.percent", device.index),
+                    c,
+                )],
                 Scale::Fixed(100.),
             ),
             _ => (

@@ -643,5 +643,31 @@
     "serial": "序列号",
     "manufactured": "制造日期",
     "wornNote": "完全充电容量已降至设计容量的 {percent}%。"
+  },
+  "peripheral": {
+    "refresh": "立即刷新",
+    "refreshing": "正在重新检测无线外设电量…",
+    "type": "设备类型",
+    "connection": "连接方式",
+    "deviceId": "设备标识",
+    "vendorId": "厂商 ID",
+    "detail": "附加信息",
+    "lowNote": "无线外设电量仅剩 {percent}%，请及时充电。",
+    "state": {
+      "charging": "正在充电",
+      "discharging": "使用电池",
+      "full": "已充满",
+      "asleep": "已休眠"
+    },
+    "kind": {
+      "mouse": "鼠标",
+      "headset": "耳机",
+      "keyboard": "键盘",
+      "gamepad": "手柄",
+      "phone": "手机",
+      "microphone": "麦克风",
+      "speaker": "音箱",
+      "other": "无线外设"
+    }
   }
 }

@@ -380,12 +380,71 @@ pub fn run() -> anyhow::Result<()> {
         // before it sends the sample on, so a new one shows here.
         let failures_heard = AtomicU64::new(argus_core::history::write_failures_begun());
         let failure_changes_heard = AtomicU64::new(argus_core::history::write_failures_changed());
+        let peripheral_low_notified: std::sync::Mutex<std::collections::HashSet<String>> =
+            std::sync::Mutex::new(std::collections::HashSet::new());
+        let last_tray_tip: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
         move |snapshot: Snapshot| {
             diagnostics::log_hardware_once(&snapshot);
             if !test || shell::test_tray_delay().is_some() {
                 let mem = snapshot.system.mem_used as f64 / snapshot.system.mem_total.max(1) as f64
                     * 100.;
                 shell::set_tray_reading(f64::from(snapshot.system.cpu), mem);
+                if !test {
+                    // Refresh tray tooltip with wireless peripheral battery summary.
+                    let mut tip = shell::app_title();
+                    if !snapshot.hardware.peripheral_batteries.is_empty() {
+                        let summary = snapshot
+                            .hardware
+                            .peripheral_batteries
+                            .iter()
+                            .filter_map(|dev| {
+                                let pct = dev.percent?;
+                                let short = argus_view_logic::monitor_projection::peripheral_short_name(&dev.name);
+                                Some(if dev.charging {
+                                    format!("{short} {pct}%+")
+                                } else {
+                                    format!("{short} {pct}%")
+                                })
+                            })
+                            .collect::<Vec<_>>()
+                            .join(" · ");
+                        if !summary.is_empty() {
+                            tip = format!("{tip}\n{summary}");
+                        }
+                    }
+                    if let Ok(mut prev) = last_tray_tip.lock()
+                        && *prev != tip
+                    {
+                        *prev = tip.clone();
+                        shell::set_tray_tooltip(&host, &tip);
+                    }
+                    // One-shot low-battery Windows notification per peripheral (resets once > 25% or unplugged).
+                    if let Ok(mut notified) = peripheral_low_notified.lock() {
+                        let present: std::collections::HashSet<&str> = snapshot
+                            .hardware
+                            .peripheral_batteries
+                            .iter()
+                            .map(|d| d.key.as_str())
+                            .collect();
+                        notified.retain(|k| present.contains(k.as_str()));
+                        for dev in &snapshot.hardware.peripheral_batteries {
+                            let Some(pct) = dev.percent else {
+                                continue;
+                            };
+                            if dev.charging || dev.full || pct > 25 {
+                                notified.remove(&dev.key);
+                            } else if !dev.asleep && pct <= 20 && notified.insert(dev.key.clone()) {
+                                let title = argus_core::i18n::text("components.peripheralLowBattery.title");
+                                let body = argus_core::tr!(
+                                    "components.peripheralLowBattery.body",
+                                    name = dev.name.as_str(),
+                                    percent = pct
+                                );
+                                shell::notify_update(&title, &body);
+                            }
+                        }
+                    }
+                }
             }
             *host.latest().0.write().unwrap() = Some(Arc::new(snapshot));
             let begun = argus_core::history::write_failures_begun();
@@ -465,6 +524,7 @@ pub fn shutdown_all(host: &native_runtime::HostServices) {
     automation::shutdown();
     flush_settings(host);
     host.app().sampler.shutdown();
+    argus_core::hardware::shutdown_peripheral_battery();
     shell::shutdown(host);
     instance::shutdown(host);
 }

@@ -643,5 +643,31 @@
     "serial": "序號",
     "manufactured": "製造日期",
     "wornNote": "完全充電容量已降至設計容量的 {percent}%。"
+  },
+  "peripheral": {
+    "refresh": "立即重新整理",
+    "refreshing": "正在重新偵測無線週邊電量…",
+    "type": "裝置類型",
+    "connection": "連線方式",
+    "deviceId": "裝置識別碼",
+    "vendorId": "廠商 ID",
+    "detail": "附加資訊",
+    "lowNote": "無線週邊電量僅剩 {percent}%，請及時充電。",
+    "state": {
+      "charging": "正在充電",
+      "discharging": "使用電池",
+      "full": "已充滿",
+      "asleep": "已休眠"
+    },
+    "kind": {
+      "mouse": "滑鼠",
+      "headset": "耳機",
+      "keyboard": "鍵盤",
+      "gamepad": "遊戲控制器",
+      "phone": "手機",
+      "microphone": "麥克風",
+      "speaker": "喇叭",
+      "other": "無線週邊"
+    }
   }
 }

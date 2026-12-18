@@ -643,5 +643,31 @@
     "serial": "일련 번호",
     "manufactured": "제조 날짜",
     "wornNote": "완전 충전 용량이 설계 용량의 {percent}%로 줄었습니다."
+  },
+  "peripheral": {
+    "refresh": "Refresh",
+    "refreshing": "Refreshing wireless peripheral batteries…",
+    "type": "Device type",
+    "connection": "Connection",
+    "deviceId": "Device ID",
+    "vendorId": "Vendor ID",
+    "detail": "Details",
+    "lowNote": "Wireless peripheral battery is at {percent}%. Charge soon.",
+    "state": {
+      "charging": "Charging",
+      "discharging": "On battery",
+      "full": "Fully charged",
+      "asleep": "Asleep"
+    },
+    "kind": {
+      "mouse": "Mouse",
+      "headset": "Headset",
+      "keyboard": "Keyboard",
+      "gamepad": "Controller",
+      "phone": "Phone",
+      "microphone": "Microphone",
+      "speaker": "Speaker",
+      "other": "Wireless peripheral"
+    }
   }
 }

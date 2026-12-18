@@ -80,13 +80,16 @@
       "gpu": "GPU",
       "disk": "Disk",
       "network": "Ağ",
-      "other": "Diğer"
+      "other": "Diğer",
+      "peripheral": "Peripherals"
     },
     "all": {
       "disk": "Akıllı disk gösterimi",
       "diskDetail": "Toplam hız, en yüksek etkinlik ve sıcaklık",
       "network": "Tüm ağ bağdaştırıcıları",
-      "networkDetail": "Toplam hız"
+      "networkDetail": "Toplam hız",
+      "peripheral": "All wireless peripherals",
+      "peripheralDetail": "Lowest discharging device"
     },
     "gpuMemory": "{memory} ayrılmış",
     "gpuMain": "{memory} · Varsayılan GPU",
@@ -201,7 +204,13 @@
     },
     "read": "O",
     "write": "Y",
-    "onDevice": "{device} {metric}"
+    "onDevice": "{device} {metric}",
+    "peripheralBattery": {
+      "name": "Peripheral battery",
+      "short": "Perip",
+      "option": "Battery level",
+      "tag": "Battery"
+    }
   },
   "desktop": {
     "title": "Masaüstü izleyicisi",
@@ -483,5 +492,9 @@
     "reset": "Varsayılanları geri yükle",
     "resetAll": "Tüm varsayılanları geri yükle",
     "note": "Disk sıcaklığı, diskin bildirdiği uyarı sıcaklığını, yoksa 70 °C'yi izler; pil şarjı yalnızca pille çalışırken dikkate alınır; ağ hızları için ayarlanmadıkça eşik yoktur."
+  },
+  "peripheralLowBattery": {
+    "title": "Low peripheral battery",
+    "body": "{name} is at {percent}% battery."
   }
 }

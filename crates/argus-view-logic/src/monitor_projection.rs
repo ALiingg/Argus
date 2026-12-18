@@ -55,6 +55,10 @@ pub fn battery_key(bat: &argus_core::hardware::BatteryInfo) -> String {
     format!("bat:{}|{}", bat.name, bat.serial)
 }
 
+pub fn peripheral_battery_key(dev: &argus_core::hardware::PeripheralBatteryStats) -> String {
+    format!("peripheral:{}|{}", dev.key, dev.name)
+}
+
 fn field<'a>(info: &'a Value, name: &str) -> &'a str {
     info[name].as_str().unwrap_or_default()
 }
@@ -75,6 +79,7 @@ pub fn stable_key(kind: &str, info: &Value) -> String {
         "gpu" => format!("gpu:{}", field(info, "name")),
         "npu" => format!("npu:{}", field(info, "name")),
         "battery" => format!("bat:{}|{}", field(info, "name"), field(info, "serial")),
+        "peripheral" => format!("peripheral:{}|{}", field(info, "key"), field(info, "name")),
         other => other.to_owned(),
     }
 }
@@ -141,6 +146,7 @@ pub fn metric_key(metric: Metric) -> &'static str {
         Metric::Network => "network",
         Metric::Battery => "battery",
         Metric::BatteryPower => "batteryPower",
+        Metric::PeripheralBattery => "peripheralBattery",
         Metric::Uptime => "uptime",
     }
 }
@@ -157,6 +163,7 @@ pub fn device_kind(metric: Metric) -> Option<&'static str> {
         | Metric::GpuFan => Some("gpu"),
         Metric::Disk | Metric::DiskActive | Metric::DiskTemperature => Some("disk"),
         Metric::Network => Some("network"),
+        Metric::PeripheralBattery => Some("peripheral"),
         _ => None,
     }
 }
@@ -171,6 +178,7 @@ enum DeviceSample<'a> {
     Gpu(&'a argus_core::hardware::GpuStats),
     Disk(&'a argus_core::hardware::DiskStats),
     Nic(&'a argus_core::hardware::NicStats),
+    Peripheral(&'a argus_core::hardware::PeripheralBatteryStats),
 }
 
 impl<'a> DeviceSample<'a> {
@@ -189,6 +197,12 @@ impl<'a> DeviceSample<'a> {
     fn as_nic(self) -> Option<&'a argus_core::hardware::NicStats> {
         match self {
             Self::Nic(nic) => Some(nic),
+            _ => None,
+        }
+    }
+    fn as_peripheral(self) -> Option<&'a argus_core::hardware::PeripheralBatteryStats> {
+        match self {
+            Self::Peripheral(dev) => Some(dev),
             _ => None,
         }
     }
@@ -266,6 +280,50 @@ fn clipped(text: &str, count: usize) -> String {
     }
 }
 
+
+/// Short taskbar label for a wireless peripheral, dropping common vendor prefixes
+/// so the model stays recognizable in compact cells.
+pub fn peripheral_short_name(name: &str) -> String {
+    let mut trimmed = name.trim();
+    for prefix in [
+        "Razer ",
+        "Logitech ",
+        "SteelSeries ",
+        "Corsair ",
+        "HyperX ",
+        "Glorious ",
+        "ASUS ",
+        "ROG ",
+        "Sony ",
+        "Apple ",
+        "Keychron ",
+    ] {
+        if let Some(rest) = trimmed.strip_prefix(prefix)
+            && !rest.trim().is_empty()
+        {
+            trimmed = rest.trim();
+            break;
+        }
+    }
+    clipped(trimmed, 8)
+}
+
+/// Picks the default wireless peripheral for aggregate readings: the lowest-battery
+/// discharging device first, falling back to the lowest-battery device overall.
+pub fn default_peripheral(
+    list: &[argus_core::hardware::PeripheralBatteryStats],
+) -> Option<&argus_core::hardware::PeripheralBatteryStats> {
+    list.iter()
+        .filter(|d| !d.charging && d.percent.is_some())
+        .min_by_key(|d| d.percent.unwrap_or(u8::MAX))
+        .or_else(|| {
+            list.iter()
+                .filter(|d| d.percent.is_some())
+                .min_by_key(|d| d.percent.unwrap_or(u8::MAX))
+        })
+        .or_else(|| list.first())
+}
+
 /// The devices of `kind` in the sample, in its order.
 pub fn devices<'a>(snapshot: Option<&'a argus_core::Snapshot>, kind: &str) -> Vec<Device<'a>> {
     let Some(hw) = snapshot.map(|s| &s.hardware) else {
@@ -331,6 +389,26 @@ pub fn devices<'a>(snapshot: Option<&'a argus_core::Snapshot>, kind: &str) -> Ve
                 })
                 .collect()
         }
+        "peripheral" => {
+            let keys = distinct(
+                hw.peripheral_batteries
+                    .iter()
+                    .map(peripheral_battery_key)
+                    .collect(),
+            );
+            hw.peripheral_batteries
+                .iter()
+                .zip(keys)
+                .map(|(sample, key)| Device {
+                    key,
+                    title: sample.name.clone(),
+                    detail: sample.via.clone(),
+                    name: sample.name.clone(),
+                    short: peripheral_short_name(&sample.name),
+                    sample: DeviceSample::Peripheral(sample),
+                })
+                .collect()
+        }
         _ => {
             let keys = distinct(hw.nics.iter().map(|n| nic_key(&n.info)).collect());
             hw.nics
@@ -358,7 +436,7 @@ pub fn absent_name(key: &str) -> String {
     };
     let parts = rest.split('|').collect::<Vec<_>>();
     let name = match kind {
-        "disk" | "nic" => parts.get(1),
+        "disk" | "nic" | "peripheral" => parts.get(1),
         _ => parts.first(),
     };
     name.filter(|name| !name.is_empty())
@@ -369,7 +447,7 @@ pub fn absent_name(key: &str) -> String {
 /// panel offer them until arranged otherwise: a block of options each, its
 /// key naming it in texts (`components.metrics.group.*`), its metrics in
 /// the order of `Metric::ALL`.
-pub const KINDS: [(&str, &[Metric]); 6] = [
+pub const KINDS: [(&str, &[Metric]); 7] = [
     (
         "cpu",
         &[
@@ -396,6 +474,7 @@ pub const KINDS: [(&str, &[Metric]); 6] = [
         &[Metric::Disk, Metric::DiskActive, Metric::DiskTemperature],
     ),
     ("network", &[Metric::Network]),
+    ("peripheral", &[Metric::PeripheralBattery]),
     (
         "other",
         &[Metric::Battery, Metric::BatteryPower, Metric::Uptime],
@@ -788,6 +867,7 @@ pub fn gauges(
     let gpus = devices(snapshot, "gpu");
     let disks = devices(snapshot, "disk");
     let nics = devices(snapshot, "network");
+    let peripherals = devices(snapshot, "peripheral");
     let all_disks: Vec<&argus_core::hardware::DiskStats> =
         hardware.map_or_else(Vec::new, |h| h.disks.iter().collect());
     let all_nics: Vec<&argus_core::hardware::NicStats> =
@@ -806,6 +886,7 @@ pub fn gauges(
                         let list = match kind {
                             "gpu" => &gpus,
                             "disk" => &disks,
+                            "peripheral" => &peripherals,
                             _ => &nics,
                         };
                         (wanted, list.iter().find(|device| device.key == wanted))
@@ -844,6 +925,10 @@ pub fn gauges(
             let gpu = match &device {
                 None => hardware.and_then(main_gpu),
                 Some((_, found)) => found.and_then(|device| device.sample.as_gpu()),
+            };
+            let peripheral = match &device {
+                None => hardware.and_then(|h| default_peripheral(&h.peripheral_batteries)),
+                Some((_, found)) => found.and_then(|device| device.sample.as_peripheral()),
             };
             let (disk_list, nic_list): (
                 Vec<&argus_core::hardware::DiskStats>,
@@ -995,6 +1080,22 @@ pub fn gauges(
                         charge,
                     )
                 }
+                Metric::PeripheralBattery => {
+                    let charge = peripheral.and_then(|dev| dev.percent.map(f64::from));
+                    let plugged = peripheral.is_some_and(|dev| dev.charging || dev.full);
+                    figured(
+                        single(
+                            written(Unit::Percent, charge),
+                            widest(Unit::Percent),
+                            charge.map(|v| v / 100.),
+                            true,
+                            charge.filter(|_| !plugged),
+                            Some(LOW_BATTERY),
+                        ),
+                        Unit::Percent,
+                        charge,
+                    )
+                }
                 Metric::BatteryPower => {
                     let power = hardware.and_then(|h| model::battery_power(&h.batteries));
                     single(
@@ -1127,6 +1228,12 @@ pub fn gauges(
                     Metric::Battery => hardware.and_then(|h| h.batteries.first()).map(|battery| {
                         Trend::one(
                             SeriesKey::BatteryPercent(battery.info.id.clone()),
+                            Scale::Percent,
+                        )
+                    }),
+                    Metric::PeripheralBattery => peripheral.map(|dev| {
+                        Trend::one(
+                            SeriesKey::PeripheralBatteryPercent(dev.key.clone()),
                             Scale::Percent,
                         )
                     }),
@@ -1440,7 +1547,7 @@ pub fn tone(metric: Metric) -> TaskbarTone {
         | Metric::GpuFan => TaskbarTone::Gpu,
         Metric::Disk | Metric::DiskActive | Metric::DiskTemperature => TaskbarTone::Disk,
         Metric::Network => TaskbarTone::Network,
-        Metric::Battery | Metric::BatteryPower => TaskbarTone::Battery,
+        Metric::Battery | Metric::BatteryPower | Metric::PeripheralBattery => TaskbarTone::Battery,
         Metric::Uptime => TaskbarTone::Plain,
     }
 }
@@ -1642,11 +1749,12 @@ fn family(metric: Metric) -> u8 {
     match metric {
         Metric::Cpu | Metric::CpuTemperature | Metric::CpuClock | Metric::CpuPower => 0,
         Metric::Memory | Metric::MemoryUsed => 1,
-        Metric::Battery | Metric::BatteryPower => 5,
-        Metric::Uptime => 6,
+        Metric::Battery | Metric::BatteryPower => 6,
+        Metric::Uptime => 7,
         metric => match device_kind(metric) {
             Some("gpu") => 2,
             Some("disk") => 3,
+            Some("peripheral") => 5,
             _ => 4,
         },
     }
@@ -2644,12 +2752,12 @@ mod tests {
         assert_eq!(order_of(&arranged(&[])), Metric::ALL);
         assert_eq!(
             key(&arranged(&[])),
-            ["cpu", "memory", "gpu", "disk", "network", "other"]
+            ["cpu", "memory", "gpu", "disk", "network", "peripheral", "other"]
         );
         let kinds = arranged(&[Metric::Uptime, Metric::DiskTemperature, Metric::Cpu]);
         assert_eq!(
             key(&kinds),
-            ["other", "disk", "cpu", "memory", "gpu", "network"]
+            ["other", "disk", "cpu", "memory", "gpu", "network", "peripheral"]
         );
         assert_eq!(
             kinds[0].metrics,
@@ -2664,7 +2772,7 @@ mod tests {
         assert_eq!(arranged(&order), kinds);
         assert_eq!(
             key(&arranged(&with_kinds(&order, &["gpu", "other"]))),
-            ["gpu", "disk", "cpu", "memory", "other", "network"]
+            ["gpu", "disk", "cpu", "memory", "other", "network", "peripheral"]
         );
         let cpu = with_metrics(&[], &[Metric::CpuPower, Metric::Cpu]);
         assert_eq!(
@@ -2859,5 +2967,54 @@ mod tests {
         assert!(!tb[1].history.is_empty());
         assert_eq!(pieces("+45 W"), [("+45".into(), false), ("W".into(), true)]);
         assert_eq!(pieces("-15 W"), [("-15".into(), false), ("W".into(), true)]);
+    }
+
+    #[test]
+    fn peripheral_battery_picks_lowest_discharging_and_supports_per_device() {
+        use argus_core::hardware::PeripheralBatteryStats;
+        let mouse = PeripheralBatteryStats {
+            key: "razer:00C1".into(),
+            name: "Razer Viper V3 Pro".into(),
+            via: "Razer receiver".into(),
+            kind: "mouse".into(),
+            percent: Some(15),
+            state: "discharging".into(),
+            connected: true,
+            ..Default::default()
+        };
+        let headset = PeripheralBatteryStats {
+            key: "blackshark:0577".into(),
+            name: "Razer BlackShark V3 Pro".into(),
+            via: "2.4 GHz receiver".into(),
+            kind: "headset".into(),
+            percent: Some(80),
+            state: "charging".into(),
+            charging: true,
+            connected: true,
+            ..Default::default()
+        };
+        let snap = Snapshot {
+            hardware: Hardware {
+                peripheral_batteries: vec![headset.clone(), mouse.clone()],
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let list = devices(Some(&snap), "peripheral");
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[1].short, "Viper V…");
+        assert_eq!(absent_name(&list[1].key), "Razer Viper V3 Pro");
+
+        let agg = gauges(Some(&snap), &plain(&[Metric::PeripheralBattery]), false);
+        assert_eq!(texts(&agg[0]), ["15%"]);
+        assert!(high(&agg[0]));
+
+        let chosen = vec![Reading {
+            metric: Metric::PeripheralBattery,
+            device: Some(list[0].key.clone()),
+        }];
+        let single = gauges(Some(&snap), &chosen, false);
+        assert_eq!(texts(&single[0]), ["80%"]);
+        assert!(!high(&single[0]));
     }
 }

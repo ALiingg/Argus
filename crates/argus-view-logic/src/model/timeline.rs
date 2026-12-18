@@ -78,6 +78,7 @@ pub enum SeriesKey {
     BatteryCapacity(String),
     BatteryVoltage(String),
     BatteryTemperature(String),
+    PeripheralBatteryPercent(String),
     ProcessCpu(String),
     ProcessMem(String),
     GroupCpu(String),
@@ -91,7 +92,7 @@ impl SeriesKey {
         if let Some(rest) = path.strip_prefix("hardware.") {
             let mut parts = rest.split('.');
             let collection = parts.next()?;
-            if matches!(collection, "disks" | "nics" | "gpus" | "npus" | "batteries") {
+            if matches!(collection, "disks" | "nics" | "gpus" | "npus" | "batteries" | "peripheralBatteries") {
                 let slot = parts.next()?;
                 let remainder: Vec<_> = parts.collect();
                 let tail = remainder.join(".");
@@ -116,6 +117,10 @@ impl SeriesKey {
                         "batteries" => {
                             let bat = snapshot.hardware.batteries.get(index)?;
                             Self::battery_field(&bat.info.id, &tail)
+                        }
+                        "peripheralBatteries" => {
+                            let pb = snapshot.hardware.peripheral_batteries.get(index)?;
+                            (tail == "percent").then(|| Self::PeripheralBatteryPercent(pb.key.clone()))
                         }
                         _ => None,
                     };
@@ -190,6 +195,10 @@ impl SeriesKey {
                 if let Some(rest) = key.strip_prefix("hardware.batteries.") {
                     let (id, field) = rest.rsplit_once('.')?;
                     return Self::battery_field(id, field);
+                }
+                if let Some(rest) = key.strip_prefix("hardware.peripheralBatteries.") {
+                    let (id, field) = rest.rsplit_once('.')?;
+                    return (field == "percent").then(|| Self::PeripheralBatteryPercent(id.to_owned()));
                 }
                 None
             }
@@ -573,6 +582,11 @@ impl Timeline {
             }
             if let Some(v) = finite_opt(bat.temperature) {
                 push_some(SeriesKey::BatteryTemperature(id.clone()), v);
+            }
+        }
+        for pb in &hw.peripheral_batteries {
+            if let Some(pct) = pb.percent {
+                push_some(SeriesKey::PeripheralBatteryPercent(pb.key.clone()), f64::from(pct));
             }
         }
 

@@ -189,7 +189,7 @@ fn box_key(metric: Metric, edge: Edge) -> String {
 /// temperature (its own warning temperature) and a rate (none at all).
 fn built_in(metric: Metric) -> Option<f64> {
     match metric {
-        Metric::Battery => Some(LOW_BATTERY),
+        Metric::Battery | Metric::PeripheralBattery => Some(LOW_BATTERY),
         Metric::DiskTemperature
         | Metric::CpuClock
         | Metric::CpuPower
@@ -383,7 +383,7 @@ impl Desktop {
     fn offered_critical(&self, metric: Metric) -> Option<f64> {
         let high = self.set_limit(metric).high;
         let preferred = match metric {
-            Metric::Battery => 10.,
+            Metric::Battery | Metric::PeripheralBattery => 10.,
             Metric::CpuClock => 5.2,
             Metric::GpuClock => 2.6,
             Metric::CpuPower | Metric::GpuPower => self.power_limit(metric).map_or_else(
@@ -407,7 +407,7 @@ impl Desktop {
             preferred / scale,
             high.or_else(|| built_in(metric)).map(|value| value / scale),
             Unit::of(metric).most(),
-            metric == Metric::Battery,
+            matches!(metric, Metric::Battery | Metric::PeripheralBattery),
         )
         .map(|value| value * scale)
     }
@@ -787,7 +787,7 @@ impl Desktop {
             Unit::Rate => rate_scale(metric, self.bits()).1,
         };
         // A battery is low (high) going down.
-        let below = metric == Metric::Battery;
+        let below = matches!(metric, Metric::Battery | Metric::PeripheralBattery);
         let (device, option) = reading_names(metric);
         let compact = self.thresholds_compact();
         // In a compact table the name asks for its whole width: the value

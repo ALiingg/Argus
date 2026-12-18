@@ -80,13 +80,16 @@
       "gpu": "GPU",
       "disk": "Диск",
       "network": "Мережа",
-      "other": "Інше"
+      "other": "Інше",
+      "peripheral": "Peripherals"
     },
     "all": {
       "disk": "Адаптивний показ дисків",
       "diskDetail": "Сумарна швидкість, найбільша активність і температура",
       "network": "Усі мережеві адаптери",
-      "networkDetail": "Сумарна швидкість"
+      "networkDetail": "Сумарна швидкість",
+      "peripheral": "All wireless peripherals",
+      "peripheralDetail": "Lowest discharging device"
     },
     "gpuMemory": "{memory} виділеної пам’яті",
     "gpuMain": "{memory} · Основний GPU",
@@ -201,7 +204,13 @@
     },
     "read": "Ч",
     "write": "З",
-    "onDevice": "{device} {metric}"
+    "onDevice": "{device} {metric}",
+    "peripheralBattery": {
+      "name": "Peripheral battery",
+      "short": "Perip",
+      "option": "Battery level",
+      "tag": "Battery"
+    }
   },
   "desktop": {
     "title": "Монітор на робочому столі",
@@ -491,5 +500,9 @@
     "reset": "Відновити типові значення",
     "resetAll": "Відновити всі типові значення",
     "note": "Для температури диска використовується попереджувальний поріг, який повідомляє сам диск, або 70 °C, якщо його немає. Заряд акумулятора враховується лише під час роботи від батареї. Для мережевих швидкостей поріг не діє, доки його не встановлено."
+  },
+  "peripheralLowBattery": {
+    "title": "Low peripheral battery",
+    "body": "{name} is at {percent}% battery."
   }
 }

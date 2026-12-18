@@ -80,13 +80,16 @@
       "gpu": "GPU",
       "disk": "Disk",
       "network": "Network",
-      "other": "Other"
+      "other": "Other",
+      "peripheral": "Peripherals"
     },
     "all": {
       "disk": "Smart disk display",
       "diskDetail": "Total speed, max activity & temp",
       "network": "All network adapters",
-      "networkDetail": "Total rate"
+      "networkDetail": "Total rate",
+      "peripheral": "All wireless peripherals",
+      "peripheralDetail": "Lowest discharging device"
     },
     "gpuMemory": "{memory} dedicated",
     "gpuMain": "{memory} · Default GPU",
@@ -201,7 +204,13 @@
     },
     "read": "R",
     "write": "W",
-    "onDevice": "{device} {metric}"
+    "onDevice": "{device} {metric}",
+    "peripheralBattery": {
+      "name": "Peripheral battery",
+      "short": "Perip",
+      "option": "Battery level",
+      "tag": "Battery"
+    }
   },
   "desktop": {
     "title": "Desktop monitor",
@@ -483,5 +492,9 @@
     "reset": "Restore defaults",
     "resetAll": "Restore all defaults",
     "note": "Disk temperature follows the warning temperature the disk reports, or 70 °C without one; battery charge counts only on battery power; network rates have no threshold unless one is set."
+  },
+  "peripheralLowBattery": {
+    "title": "Low peripheral battery",
+    "body": "{name} is at {percent}% battery."
   }
 }

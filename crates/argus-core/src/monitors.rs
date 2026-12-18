@@ -38,6 +38,8 @@ pub enum Metric {
     Battery,
     /// Net battery power across all batteries (negative while discharging, i.e. whole-system DC draw; positive while charging).
     BatteryPower,
+    /// Wireless / USB / Bluetooth peripheral battery charge.
+    PeripheralBattery,
     /// Time since Windows started.
     Uptime,
 }
@@ -45,7 +47,7 @@ pub enum Metric {
 impl Metric {
     /// Every metric, in the order the components page offers them and the
     /// monitors show them: by device.
-    pub const ALL: [Metric; 19] = [
+    pub const ALL: [Metric; 20] = [
         Metric::Cpu,
         Metric::CpuTemperature,
         Metric::CpuClock,
@@ -62,6 +64,7 @@ impl Metric {
         Metric::DiskActive,
         Metric::DiskTemperature,
         Metric::Network,
+        Metric::PeripheralBattery,
         Metric::Battery,
         Metric::BatteryPower,
         Metric::Uptime,
@@ -82,6 +85,7 @@ impl Metric {
                 | Metric::DiskActive
                 | Metric::DiskTemperature
                 | Metric::Network
+                | Metric::PeripheralBattery
         )
     }
 
@@ -101,7 +105,7 @@ impl Metric {
 
     /// The metrics with limits of their own, in the order the thresholds
     /// list them.
-    pub const LIMITED: [Metric; 16] = [
+    pub const LIMITED: [Metric; 17] = [
         Metric::Cpu,
         Metric::CpuTemperature,
         Metric::CpuClock,
@@ -118,6 +122,7 @@ impl Metric {
         Metric::DiskTemperature,
         Metric::Network,
         Metric::Battery,
+        Metric::PeripheralBattery,
     ];
 
     /// The metric whose limits colour it: memory in use (bytes) follows the

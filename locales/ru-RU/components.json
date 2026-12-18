@@ -80,13 +80,16 @@
       "gpu": "GPU",
       "disk": "Диск",
       "network": "Сеть",
-      "other": "Другое"
+      "other": "Другое",
+      "peripheral": "Peripherals"
     },
     "all": {
       "disk": "Умный показ дисков",
       "diskDetail": "Сумма, прочее — максимум",
       "network": "Все сетевые адаптеры",
-      "networkDetail": "Суммарная скорость"
+      "networkDetail": "Суммарная скорость",
+      "peripheral": "All wireless peripherals",
+      "peripheralDetail": "Lowest discharging device"
     },
     "gpuMemory": "Выделенная: {memory}",
     "gpuMain": "{memory} · основной",
@@ -201,7 +204,13 @@
     },
     "read": "Ч",
     "write": "З",
-    "onDevice": "{device} {metric}"
+    "onDevice": "{device} {metric}",
+    "peripheralBattery": {
+      "name": "Peripheral battery",
+      "short": "Perip",
+      "option": "Battery level",
+      "tag": "Battery"
+    }
   },
   "desktop": {
     "title": "Монитор на рабочем столе",
@@ -491,5 +500,9 @@
     "reset": "Восстановить значения по умолчанию",
     "resetAll": "Восстановить все",
     "note": "Температура диска следует порогу предупреждения, который сообщает диск, а без него — 70 °C; заряд батареи учитывается только при работе от батареи; у сетевых скоростей нет порога, пока он не задан."
+  },
+  "peripheralLowBattery": {
+    "title": "Low peripheral battery",
+    "body": "{name} is at {percent}% battery."
   }
 }

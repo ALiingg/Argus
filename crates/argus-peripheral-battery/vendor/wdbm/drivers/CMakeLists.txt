@@ -1,0 +1,116 @@
+# Drivers independent of any windowing system. Shared by the Linux port and
+# the Windows port. Keep this list in step with linux/Makefile.linux.
+
+set(WB_PORTABLE_DRIVERS
+    ajazz_ak992.cpp
+    akg.cpp
+    akko.cpp
+    alienware.cpp
+    arbiter.cpp
+    areson.cpp
+    astro.cpp
+    atk_bitmouse.cpp
+    atk_keyboard.cpp
+    atk_mercury.cpp
+    audeze.cpp
+    aula.cpp
+    aula_headset.cpp
+    aula_mouse.cpp
+    barracuda_pro.cpp
+    beitong.cpp
+    bloody.cpp
+    cherry.cpp
+    chimera.cpp
+    coolermaster.cpp
+    corsair.cpp
+    crociris.cpp
+    dareu.cpp
+    darkrim.cpp
+    darmoshark.cpp
+    dexp.cpp
+    eightbitdo.cpp
+    endgame.cpp
+    endgame_we.cpp
+    endorfy.cpp
+    eweadn.cpp
+    fantech.cpp
+    finalmouse.cpp
+    flydigi.cpp
+    fractal.cpp
+    gamesir.cpp
+    gamesir_sapjoy.cpp
+    gamesir_sapjoy_protocol.cpp
+    glorious.cpp
+    headsetcontrol.cpp
+    hyperx.cpp
+    jabra.cpp
+    jbl.cpp
+    keychron.cpp
+    kysona.cpp
+    lamzu.cpp
+    logitech.cpp
+    logitech_g435_0adf.cpp
+    logitech_g735.cpp
+    machenike.cpp
+    maono.cpp
+    mchose.cpp
+    mchose_a5.cpp
+    mchose_g3.cpp
+    mchose_headset.cpp
+    mchose_keyboard.cpp
+    mchose_modern.cpp
+    mchose_v9pro.cpp
+    mchose_v9turbo.cpp
+    misc_mice.cpp
+    moondrop.cpp
+    msi.cpp
+    niceboy.cpp
+    ninjutso.cpp
+    nuphy.cpp
+    nzxt.cpp
+    piao.cpp
+    plantronics.cpp
+    playstation.cpp
+    playstation_link.cpp
+    pressplay_icarus.cpp
+    pulsar.cpp
+    raigor.cpp
+    rapoo.cpp
+    rawm.cpp
+    razer.cpp
+    razer_headset.cpp
+    redragon_evision.cpp
+    roccat.cpp
+    rog.cpp
+    rongyuan.cpp
+    royal_kludge.cpp
+    scyrox.cpp
+    semico.cpp
+    sinowealth_receiver.cpp
+    solakaka.cpp
+    sonix.cpp
+    sprime.cpp
+    steam_controller.cpp
+    steelseries.cpp
+    steelseries_elite.cpp
+    switch_pro.cpp
+    turtlebeach.cpp
+    vaxee.cpp
+    vgn.cpp
+    vgn_client.cpp
+    vgn_protocol.cpp
+    via_dongle.cpp
+    wlmouse.cpp
+    wobkey.cpp
+    xenta_protocol.cpp
+    xiberia.cpp
+    zebronics.cpp
+    zenith.cpp
+    zowie.cpp)
+
+list(TRANSFORM WB_PORTABLE_DRIVERS PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
+
+add_library(wb_drivers STATIC ${WB_PORTABLE_DRIVERS})
+target_link_libraries(wb_drivers PUBLIC wb_headers)
+target_compile_options(wb_drivers PRIVATE
+    -Wall -Wno-missing-field-initializers)

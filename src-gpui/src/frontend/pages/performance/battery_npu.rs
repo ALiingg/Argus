@@ -267,4 +267,181 @@ impl Desktop {
         }
         out
     }
+
+    pub(super) fn peripheral_battery_view(
+        &self,
+        device: &Device,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        let p = self.nav.palette;
+        let Some(dev) = self
+            .snapshot
+            .as_deref()
+            .and_then(|snap| snap.hardware.peripheral_batteries.get(device.index))
+        else {
+            return Vec::new();
+        };
+        let prefix = format!("hardware.peripheralBatteries.{}", device.index);
+        let state_label = label(&format!("performance.peripheral.state.{}", dev.state));
+        let kind_label = match dev.kind.as_str() {
+            "mouse" | "headset" | "keyboard" | "gamepad" | "phone" | "microphone" | "speaker" => {
+                label(&format!("performance.peripheral.kind.{}", dev.kind))
+            }
+            _ => label("performance.peripheral.kind.other"),
+        };
+
+        let mut stats = vec![
+            match dev.percent {
+                Some(pct) => self.stat(
+                    label("performance.battery.level"),
+                    format!("{pct}"),
+                    Some("%".into()),
+                    None,
+                ),
+                None => self.stat(
+                    label("performance.battery.level"),
+                    or_missing(&dev.level_text),
+                    None,
+                    None,
+                ),
+            },
+            self.stat_element(
+                label("common.status"),
+                div()
+                    .min_w_0()
+                    .whitespace_normal()
+                    .child(state_label)
+                    .into_any_element(),
+                None,
+            ),
+        ];
+
+        if let Some(mv) = dev.millivolts.filter(|v| *v > 0) {
+            stats.push(self.stat(
+                label("performance.battery.voltage"),
+                crate::regional::number!("{:.2}", f64::from(mv) / 1000.),
+                Some("V".into()),
+                None,
+            ));
+        }
+
+        let health = dev
+            .full_capacity_mwh
+            .map(f64::from)
+            .zip(dev.design_capacity_mwh.map(f64::from))
+            .filter(|(full, design)| *full > 0. && *design > 0.)
+            .map(|(full, design)| full / design * 100.);
+        if let Some(health) = health {
+            stats.push(self.stat(
+                label("performance.battery.health"),
+                format!("{}", health.round()),
+                Some("%".into()),
+                None,
+            ));
+        }
+
+        for part in &dev.batteries {
+            let value = part
+                .percent
+                .map(|v| format!("{v}"))
+                .unwrap_or_else(missing);
+            let unit = part.percent.map(|_| "%".to_owned());
+            let note = if part.full {
+                Some(label("performance.peripheral.state.full"))
+            } else if part.charging {
+                Some(label("performance.peripheral.state.charging"))
+            } else {
+                None
+            };
+            stats.push(self.stat(part.name.clone(), value, unit, note));
+        }
+
+        let plain = |value: String| div().child(value).into_any_element();
+        let mut rows = vec![
+            (label("performance.peripheral.type"), plain(kind_label)),
+            (
+                label("performance.peripheral.connection"),
+                plain(or_missing(&dev.via)),
+            ),
+            (
+                label("performance.peripheral.deviceId"),
+                plain(or_missing(&dev.key)),
+            ),
+        ];
+        if dev.vid != 0 {
+            rows.push((
+                label("performance.peripheral.vendorId"),
+                plain(format!("0x{:04X}", dev.vid)),
+            ));
+        }
+        if !dev.detail.is_empty() {
+            rows.push((
+                label("performance.peripheral.detail"),
+                plain(dev.detail.clone()),
+            ));
+        }
+        if dev.design_capacity_mwh.is_some() || dev.full_capacity_mwh.is_some() {
+            rows.push((
+                label("performance.battery.fullCapacity"),
+                plain(watt_hours(dev.full_capacity_mwh)),
+            ));
+            rows.push((
+                label("performance.battery.designCapacity"),
+                plain(watt_hours(dev.design_capacity_mwh)),
+            ));
+        }
+
+        let refresh = self
+            .btn_small(
+                "peripheral-battery-refresh",
+                label("performance.peripheral.refresh"),
+                Some("RefreshIcon"),
+                widgets::Tone::Ghost,
+            )
+            .accessibility_label(label("performance.peripheral.refresh"))
+            .tooltip(|window, cx| {
+                widgets::tooltip(label("performance.peripheral.refresh"), window, cx)
+            })
+            .on_click(cx.listener(|this, _, _, cx| {
+                argus_core::hardware::request_peripheral_battery_refresh();
+                this.notify_toast(
+                    widgets::ToastKind::Info,
+                    label("performance.peripheral.refreshing"),
+                );
+                cx.notify();
+            }))
+            .into_any_element();
+
+        let mut out = vec![
+            self.perf_head(
+                dev.name.clone(),
+                (!dev.via.is_empty()).then(|| dev.via.clone()),
+                Some(refresh),
+            ),
+            self.chart_view(
+                "peripheral-battery-level",
+                &[Line::new(format!("{prefix}.percent"), p.battery)],
+                Some(Scale::Fixed(100.)),
+                ChartHeight::Fill,
+                Look::boxed(label("performance.battery.level"))
+                    .top("100%")
+                    .format(MetricFormat::RoundPercent)
+                    .min_height(px(HALF_MIN)),
+                cx,
+            ),
+            self.perf_stats(stats, rows, false, window),
+        ];
+
+        if let Some(pct) = dev.percent.filter(|pct| *pct <= 20 && !dev.charging && !dev.full) {
+            out.push(self.perf_note(tr!(
+                "performance.peripheral.lowNote",
+                percent = pct
+            )));
+        }
+        if !dev.note.is_empty() {
+            out.push(self.perf_note(dev.note.clone()));
+        }
+        out
+    }
 }

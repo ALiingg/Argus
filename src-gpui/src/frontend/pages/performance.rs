@@ -668,6 +668,7 @@ impl Desktop {
             "gpu" => self.gpu_view(device, window, cx),
             "npu" => self.npu_view(device, window, cx),
             "battery" => self.battery_view(device, window, cx),
+            "peripheral" => self.peripheral_battery_view(device, window, cx),
             _ => Vec::new(),
         };
         body.children(content).into_any_element()
