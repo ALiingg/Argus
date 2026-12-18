@@ -393,7 +393,7 @@ impl RuleEngine {
             }),
             |action, pid, created| match action {
                 RuleAction::ApplyRule { rule, cpu_sets } => apply_rule(rule, pid, created, cpu_sets),
-                RuleAction::SetCpuSets { cpu_sets } => actions::set_cpu_sets(pid, created, cpu_sets),
+                RuleAction::SetCpuSets { cpu_sets } => actions::set_cpu_set_ids(pid, created, cpu_sets),
             },
         );
     }
@@ -716,7 +716,7 @@ pub fn apply_rule(
     if let Some(ids) = cpu_set_ids
         && !ids.is_empty()
     {
-        actions::set_cpu_sets(pid, create_time, ids)?;
+        actions::set_cpu_set_ids(pid, create_time, ids)?;
     }
     Ok(())
 }

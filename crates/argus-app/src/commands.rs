@@ -10,14 +10,18 @@ use serde::{Deserialize, Serialize};
 
 #[cfg(windows)]
 use argus_core::actions;
-use argus_core::actions::{ActionError, IoPriority, MemoryPriority, Priority, TreeKillReport};
+use argus_core::actions::{
+    ActionError, CpuSets, IoPriority, MemoryPriority, Priority, TreeKillReport,
+};
 #[cfg(windows)]
 use argus_core::app_windows;
 use argus_core::app_windows::WindowAction;
 #[cfg(windows)]
 use argus_core::connections;
 use argus_core::connections::Connection;
-use argus_core::details::{self, ProcessDetails};
+#[cfg(windows)]
+use argus_core::details;
+use argus_core::details::ProcessDetails;
 #[cfg(windows)]
 use argus_core::filelock;
 use argus_core::filelock::LockReport;
@@ -204,7 +208,6 @@ pub fn process_details_instance(
     #[cfg(not(windows))]
     {
         let _ = (pid, create_time, path);
-        let _ = details::ProcessDetails::default();
         ProcessDetails::default()
     }
 }
@@ -296,8 +299,9 @@ fn operation_name(operation: &PrivilegedOperation) -> &'static str {
         PrivilegedOperation::Efficiency { .. } => "set process efficiency",
         PrivilegedOperation::IoPriority { .. } => "set process I/O priority",
         PrivilegedOperation::MemoryPriority { .. } => "set process memory priority",
+        PrivilegedOperation::CpuSets { .. } => "set process CPU sets",
         PrivilegedOperation::Suspend { .. } => "suspend or resume process",
-        PrivilegedOperation::CpuSets { .. } => "set process CPU Sets",
+        PrivilegedOperation::CpuSetIds { .. } => "set process CPU Sets",
         PrivilegedOperation::ControlService { .. } => "control Windows service",
         PrivilegedOperation::ServiceStartType { .. } => "set service start type",
         PrivilegedOperation::DeleteService { .. } => "delete Windows service",
@@ -349,8 +353,9 @@ fn guards_itself(operation: &PrivilegedOperation) -> bool {
         | PrivilegedOperation::Efficiency { .. }
         | PrivilegedOperation::IoPriority { .. }
         | PrivilegedOperation::MemoryPriority { .. }
-        | PrivilegedOperation::Suspend { .. }
         | PrivilegedOperation::CpuSets { .. }
+        | PrivilegedOperation::Suspend { .. }
+        | PrivilegedOperation::CpuSetIds { .. }
         | PrivilegedOperation::ControlService { .. }
         | PrivilegedOperation::ServiceStartType { .. }
         | PrivilegedOperation::DeleteService { .. }
@@ -649,6 +654,40 @@ pub fn set_memory_priority(
     result
 }
 
+pub fn set_cpu_sets(
+    elevated: bool,
+    sampler: &Sampler,
+    router: &dyn PrivilegeRouter,
+    pid: u32,
+    create_time: i64,
+    sets: CpuSets,
+) -> Result<(), AppActionError> {
+    let create_time = ProcessBirthMs::from_raw(create_time);
+    let result = privileged(
+        elevated,
+        router,
+        PrivilegedOperation::CpuSets {
+            pid,
+            create_time,
+            sets,
+        },
+        done,
+        || {
+            #[cfg(windows)]
+            {
+                actions::set_cpu_sets(pid, create_time, sets).map(|_| ())
+            }
+            #[cfg(not(windows))]
+            {
+                let _ = (pid, create_time, sets);
+                unsupported()
+            }
+        },
+    );
+    sampler.send(Control::Refresh);
+    result
+}
+
 pub fn set_suspended(
     elevated: bool,
     sampler: &Sampler,
@@ -683,7 +722,7 @@ pub fn set_suspended(
     result
 }
 
-pub fn set_cpu_sets(
+pub fn set_cpu_set_ids(
     elevated: bool,
     sampler: &Sampler,
     router: &dyn PrivilegeRouter,
@@ -695,7 +734,7 @@ pub fn set_cpu_sets(
     let result = privileged(
         elevated,
         router,
-        PrivilegedOperation::CpuSets {
+        PrivilegedOperation::CpuSetIds {
             pid,
             create_time,
             cpu_set_ids: cpu_set_ids.clone(),
@@ -704,7 +743,7 @@ pub fn set_cpu_sets(
         || {
             #[cfg(windows)]
             {
-                actions::set_cpu_sets(pid, create_time, &cpu_set_ids)
+                actions::set_cpu_set_ids(pid, create_time, &cpu_set_ids)
             }
             #[cfg(not(windows))]
             {
@@ -717,10 +756,10 @@ pub fn set_cpu_sets(
     result
 }
 
-pub fn get_cpu_sets(pid: u32, create_time: i64) -> Vec<u32> {
+pub fn get_cpu_set_ids(pid: u32, create_time: i64) -> Vec<u32> {
     #[cfg(windows)]
     {
-        actions::get_cpu_sets(pid, ProcessBirthMs::from_raw(create_time)).unwrap_or_default()
+        actions::get_cpu_set_ids(pid, ProcessBirthMs::from_raw(create_time)).unwrap_or_default()
     }
     #[cfg(not(windows))]
     {
@@ -944,7 +983,12 @@ pub fn apply_imported_settings(
 
 /// Restores `previous` settings after a post-settings import step failed.
 pub fn rollback_imported_settings(store: &SettingsStore, previous: Settings) {
-    let _ = store.update(|current| *current = previous);
+    if let Err(error) = store.update(|current| *current = previous) {
+        argus_core::diagnostics::warn(
+            "rollback imported settings",
+            argus_core::diagnostics::io(&error),
+        );
+    }
 }
 
 /// Saves whether AI clients are answered; `apply` opens or closes the pipe.
@@ -1014,9 +1058,7 @@ pub fn set_taskbar_monitor(
     Ok(())
 }
 
-/// The limits that colour the monitors' readings and the tray icon. The
-/// interface colours the monitors from the settings returned; the tray icon
-/// follows with its next sample.
+/// Validates and saves threshold overrides for monitor and tray colour bands.
 pub fn set_thresholds(store: &SettingsStore, patch: ThresholdsPatch) -> Result<(), String> {
     if !patch.valid() {
         return Err(tr!("app.invalidRequest"));
@@ -1347,6 +1389,14 @@ pub fn set_kernel_sensors(
         router
             .ensure_kernel_sensors_ready(replace)
             .inspect_err(|error| {
+                if error.reboot_required
+                    && let Err(e) = store.update(|settings| settings.sensor_setup_pending = true)
+                {
+                    argus_core::diagnostics::warn(
+                        "sensor setup reminder save",
+                        format!("kind={:?}", e.kind()),
+                    );
+                }
                 argus_core::diagnostics::warn(
                     "kernel sensor preparation failed",
                     format!(
@@ -1358,7 +1408,10 @@ pub fn set_kernel_sensors(
             })?;
     }
     store
-        .update(|s| s.kernel_sensors = enabled)
+        .update(|s| {
+            s.kernel_sensors = enabled;
+            s.sensor_setup_pending = false;
+        })
         .map_err(|e| os_message::io_error(&e))?;
     sampler.send(Control::SetKernelSensors(enabled));
     Ok(())
@@ -1419,29 +1472,32 @@ pub fn homepage() -> &'static str {
     manifest()["homepage"].as_str().expect("project homepage")
 }
 
-/// The address of one of the pages the About page's link cards lead to, by
-/// the name the interface gives it; `None` for any other name, so the
-/// interface can only open these.
+/// A project destination named by the interface. Unknown names and arbitrary
+/// URLs are rejected.
 pub fn project_page(
     homepage: &str,
     repository: &str,
     locale: Locale,
     page: &str,
 ) -> Option<String> {
+    let docs = if matches!(locale, Locale::ZhCn | Locale::ZhTw) {
+        "/docs"
+    } else {
+        "/en/docs"
+    };
     Some(match page {
         "download" => website_page(homepage, locale, "/download/"),
         "changelog" => website_page(homepage, locale, "/changelog/"),
-        // The guide is written in Simplified Chinese alone; the website's
-        // own navigation links it from every language.
-        "guide" => format!("{}/docs/guide/", homepage.trim_end_matches('/')),
+        "guide" => format!("{}{docs}/guide/", homepage.trim_end_matches('/')),
         "aiAccess" => format!(
-            "{}/docs/guide/settings/ai-access/",
+            "{}{docs}/guide/settings/ai-access/",
             homepage.trim_end_matches('/')
         ),
         // The issue forms, with the questions forum and the guide among them.
         "issues" => format!("{repository}/issues/new/choose"),
         "discussions" => format!("{repository}/discussions"),
         "releases" => format!("{repository}/releases"),
+        "discord" => manifest()["community"]["discord"].as_str()?.to_owned(),
         _ => return None,
     })
 }
@@ -1451,7 +1507,7 @@ pub fn open_sensor_driver_page(shell: &dyn ShellPort) -> Result<(), String> {
 }
 
 pub fn open_homepage(shell: &dyn ShellPort) -> Result<(), String> {
-    shell.open_url(homepage())
+    shell.open_url(&website_page(homepage(), argus_core::i18n::locale(), "/"))
 }
 
 pub fn open_repository(shell: &dyn ShellPort, repository: &str) -> Result<(), String> {
@@ -1841,6 +1897,12 @@ mod tests {
             Ok(self.0.clone())
         }
         fn ensure_kernel_sensors_ready(&self, _: bool) -> Result<(), KernelSensorError> {
+            if matches!(self.0, PrivilegedRoute::Outdated) {
+                return Err(KernelSensorError {
+                    reboot_required: true,
+                    ..String::new().into()
+                });
+            }
             Ok(())
         }
         fn kernel_sensors_diagnostic_status(&self) -> String {
@@ -1849,6 +1911,53 @@ mod tests {
         fn find_handle_lockers(&self, _: Vec<String>) -> argus_core::handles::HandleReport {
             argus_core::handles::HandleReport::default()
         }
+    }
+
+    #[test]
+    fn sensor_reboot_reminder_survives_reload_without_enabling_collection() {
+        let path = std::env::temp_dir().join(format!(
+            "argus-sensor-reboot-{}-{}.json",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let sampler = Sampler::inactive();
+        for resume in [false, true] {
+            let store = SettingsStore::load(path.clone());
+            set_kernel_sensors(
+                &store,
+                &sampler,
+                &Routes(PrivilegedRoute::Absent),
+                false,
+                false,
+            )
+            .unwrap();
+            let result = set_kernel_sensors(
+                &store,
+                &sampler,
+                &Routes(PrivilegedRoute::Outdated),
+                true,
+                false,
+            );
+            assert!(result.unwrap_err().reboot_required);
+            let next = SettingsStore::load(path.clone());
+            assert!(next.get().sensor_setup_pending);
+            assert!(!next.get().kernel_sensors);
+            set_kernel_sensors(
+                &next,
+                &sampler,
+                &Routes(PrivilegedRoute::Absent),
+                resume,
+                false,
+            )
+            .unwrap();
+            let saved = SettingsStore::load(path.clone()).get();
+            assert!(!saved.sensor_setup_pending);
+            assert_eq!(saved.kernel_sensors, resume);
+        }
+        std::fs::remove_file(path).unwrap();
     }
 
     /// A process action denied with administrator rights in hand, elevated
@@ -1881,6 +1990,11 @@ mod tests {
                 pid: 4,
                 create_time: birth,
                 priority: MemoryPriority::Low,
+            },
+            PrivilegedOperation::CpuSets {
+                pid: 4,
+                create_time: birth,
+                sets: CpuSets::Performance,
             },
             PrivilegedOperation::Suspend {
                 pid: 4,
@@ -1990,10 +2104,18 @@ mod tests {
             website_page("https://argustask.com", Locale::UkUa, "/download/"),
             "https://argustask.com/uk/download/"
         );
+        assert_eq!(
+            website_page("https://argustask.com/", Locale::ZhCn, "/"),
+            "https://argustask.com/"
+        );
+        assert_eq!(
+            website_page("https://argustask.com", Locale::EnUs, "/"),
+            "https://argustask.com/en/"
+        );
     }
 
     #[test]
-    fn the_link_cards_open_only_their_own_pages() {
+    fn project_links_open_only_known_destinations() {
         let repo = "https://github.com/example/argus";
         let page = |locale, name| project_page("https://argustask.com/", repo, locale, name);
         assert_eq!(
@@ -2004,16 +2126,40 @@ mod tests {
             page(Locale::ZhCn, "download").as_deref(),
             Some("https://argustask.com/download/")
         );
-        // The guide has one language: every interface opens the same page.
-        assert_eq!(page(Locale::JaJp, "guide"), page(Locale::ZhCn, "guide"));
-        assert_eq!(
-            page(Locale::ZhCn, "guide").as_deref(),
-            Some("https://argustask.com/docs/guide/")
-        );
+        // Chinese interfaces open the Chinese guide; every other language
+        // opens the English guide.
+        for locale in [Locale::ZhCn, Locale::ZhTw] {
+            assert_eq!(
+                page(locale, "guide").as_deref(),
+                Some("https://argustask.com/docs/guide/")
+            );
+            assert_eq!(
+                page(locale, "aiAccess").as_deref(),
+                Some("https://argustask.com/docs/guide/settings/ai-access/")
+            );
+        }
+        for locale in Locale::ALL
+            .iter()
+            .copied()
+            .filter(|l| !matches!(l, Locale::ZhCn | Locale::ZhTw))
+        {
+            assert_eq!(
+                page(locale, "guide").as_deref(),
+                Some("https://argustask.com/en/docs/guide/")
+            );
+            assert_eq!(
+                page(locale, "aiAccess").as_deref(),
+                Some("https://argustask.com/en/docs/guide/settings/ai-access/")
+            );
+        }
         for name in ["issues", "discussions", "releases"] {
             let address = page(Locale::DeDe, name).expect("repository page");
             assert!(address.starts_with(&format!("{repo}/")), "{address}");
         }
+        let invite = page(Locale::ZhCn, "discord").unwrap();
+        assert!(invite.starts_with("https://discord.gg/"));
+        assert_eq!(invite, manifest()["community"]["discord"]);
+        assert_eq!(page(Locale::EnUs, "discord"), Some(invite));
         // Nothing else, so a request cannot name an address of its own.
         assert_eq!(page(Locale::ZhCn, "https://example.com"), None);
         assert_eq!(page(Locale::ZhCn, ""), None);

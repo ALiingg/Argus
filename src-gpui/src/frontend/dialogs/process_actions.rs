@@ -92,7 +92,8 @@ impl Desktop {
             "priority" => "set_priority",
             "ioPriority" => "set_io_priority",
             "memoryPriority" => "set_memory_priority",
-            "cpuSet" => "set_cpu_sets",
+            "cpuSets" => "set_cpu_sets",
+            "cpuSet" => "set_cpu_set_ids",
             "suspend" => "set_suspended",
             _ => "set_efficiency_mode",
         };
@@ -215,14 +216,14 @@ impl Desktop {
             "end" if picked && failed.is_empty() => (
                 ToastKind::Success,
                 tr!("actions.selection.end.done", count = total),
-                5000,
+                3000,
             ),
             "end" if total > 1 || picked => {
                 if failed.is_empty() {
                     (
                         ToastKind::Success,
                         tr!("actions.endGroup.done", name = name, count = total),
-                        5000,
+                        3000,
                     )
                 } else {
                     (
@@ -321,7 +322,7 @@ impl Desktop {
                     )
                 }
             }
-            "ioPriority" | "memoryPriority" => {
+            "ioPriority" | "memoryPriority" | "cpuSets" => {
                 let wanted = batch
                     .priority
                     .as_ref()
@@ -571,11 +572,11 @@ impl Desktop {
             };
             let current_cpu_set = process
                 .as_ref()
-                .filter(|p| !p.cpu_sets.is_empty())
+                .filter(|p| !p.cpu_set_ids.is_empty())
                 .and_then(|p| {
                     this.snapshot
                         .as_ref()
-                        .and_then(|s| s.hardware.cpu.match_preset(&p.cpu_sets))
+                        .and_then(|s| s.hardware.cpu.match_preset(&p.cpu_set_ids))
                 });
             let cpu_set = current_cpu_set.or_else(|| {
                 if priority.is_none() && efficiency.is_none() {

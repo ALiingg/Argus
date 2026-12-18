@@ -7,6 +7,7 @@ use super::facts::Facts;
 use super::rates::{Rates, Totals};
 use crate::identity::ProcessBirthMs;
 use crate::webview::WebViewInfo;
+use crate::work_units::SubprocessInfo;
 
 fn clone_arc_opt<T: ?Sized>(dst: &mut Option<Arc<T>>, src: &Option<Arc<T>>) {
     match (dst.as_ref(), src.as_ref()) {
@@ -51,6 +52,8 @@ pub struct ProcessRow {
     pub icon: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub web_view: Option<Arc<WebViewInfo>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subprocess: Option<Arc<SubprocessInfo>>,
     /// Percent of total machine capacity, 0–100.
     pub cpu: f32,
     /// Total CPU time consumed, ms.
@@ -101,10 +104,12 @@ pub struct ProcessRow {
     /// None when the process can't be queried.
     pub io_priority: Option<super::priority::IoPriority>,
     pub memory_priority: Option<super::priority::MemoryPriority>,
+    /// None on CPUs without a choice of cores, or when unreadable.
+    pub cpu_sets: Option<super::cpu_sets::CpuSets>,
     /// Default CPU Set IDs assigned to the process (`GetProcessDefaultCpuSets`),
     /// empty when unrestricted.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub cpu_sets: Vec<u32>,
+    pub cpu_set_ids: Vec<u32>,
     /// Compact CPU Set preset badge matched against the host `CpuInfo`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cpu_set_badge: Option<crate::hardware::CpuSetBadge>,
@@ -171,6 +176,7 @@ impl Clone for ProcessRow {
             facts: self.facts.clone(),
             icon: self.icon,
             web_view: self.web_view.clone(),
+            subprocess: self.subprocess.clone(),
             cpu: self.cpu,
             cpu_time: self.cpu_time,
             counters: self.counters.clone(),
@@ -200,7 +206,8 @@ impl Clone for ProcessRow {
             efficiency: self.efficiency,
             io_priority: self.io_priority,
             memory_priority: self.memory_priority,
-            cpu_sets: self.cpu_sets.clone(),
+            cpu_sets: self.cpu_sets,
+            cpu_set_ids: self.cpu_set_ids.clone(),
             cpu_set_badge: self.cpu_set_badge,
             app_window: self.app_window,
             windows_process: self.windows_process,
@@ -241,6 +248,7 @@ impl Clone for ProcessRow {
                 },
             icon,
             web_view,
+            subprocess,
             cpu,
             cpu_time,
             counters,
@@ -271,6 +279,7 @@ impl Clone for ProcessRow {
             io_priority,
             memory_priority,
             cpu_sets,
+            cpu_set_ids,
             cpu_set_badge,
             app_window,
             windows_process,
@@ -301,6 +310,7 @@ impl Clone for ProcessRow {
         self.facts.elevated = *elevated;
         self.icon = *icon;
         clone_arc_opt(&mut self.web_view, web_view);
+        clone_arc_opt(&mut self.subprocess, subprocess);
         self.cpu = *cpu;
         self.cpu_time = *cpu_time;
         self.counters.clone_from(counters);
@@ -330,7 +340,8 @@ impl Clone for ProcessRow {
         self.efficiency = *efficiency;
         self.io_priority = *io_priority;
         self.memory_priority = *memory_priority;
-        self.cpu_sets.clone_from(cpu_sets);
+        self.cpu_sets = *cpu_sets;
+        self.cpu_set_ids.clone_from(cpu_set_ids);
         self.cpu_set_badge = *cpu_set_badge;
         self.app_window = *app_window;
         self.windows_process = *windows_process;
@@ -369,6 +380,7 @@ struct ProcessRowWire {
     facts: Facts,
     icon: Option<u32>,
     web_view: Option<Arc<WebViewInfo>>,
+    subprocess: Option<Arc<SubprocessInfo>>,
     cpu: f32,
     #[serde(deserialize_with = "crate::serde_intern::flex_u64")]
     cpu_time: u64,
@@ -412,7 +424,8 @@ struct ProcessRowWire {
     efficiency: bool,
     io_priority: Option<super::priority::IoPriority>,
     memory_priority: Option<super::priority::MemoryPriority>,
-    cpu_sets: Vec<u32>,
+    cpu_sets: Option<super::cpu_sets::CpuSets>,
+    cpu_set_ids: Vec<u32>,
     cpu_set_badge: Option<crate::hardware::CpuSetBadge>,
     app_window: bool,
     windows_process: bool,
@@ -529,6 +542,7 @@ impl<'de> Deserialize<'de> for ProcessRow {
             facts: w.facts,
             icon: w.icon,
             web_view: w.web_view,
+            subprocess: w.subprocess,
             cpu: w.cpu,
             cpu_time: w.cpu_time,
             counters: w.counters,
@@ -559,6 +573,7 @@ impl<'de> Deserialize<'de> for ProcessRow {
             io_priority: w.io_priority,
             memory_priority: w.memory_priority,
             cpu_sets: w.cpu_sets,
+            cpu_set_ids: w.cpu_set_ids,
             cpu_set_badge: w.cpu_set_badge,
             app_window: w.app_window,
             windows_process: w.windows_process,
@@ -754,7 +769,7 @@ mod tests {
     use super::{Facts, ProcessCounters, ProcessExtra, ProcessRow};
     use crate::gpu_process::GpuEngineUsage;
     use crate::identity::ProcessBirthMs;
-    use crate::process::{IoPriority, MemoryPriority};
+    use crate::process::{CpuSets, IoPriority, MemoryPriority};
     use crate::webview::WebViewInfo;
 
     /// A row with no field at its default. Written out in full, so that a
@@ -784,6 +799,13 @@ mod tests {
             web_view: Some(Arc::new(WebViewInfo {
                 browser_pid: 400,
                 ..WebViewInfo::default()
+            })),
+            subprocess: Some(Arc::new(crate::SubprocessInfo {
+                work_units: vec![crate::WorkUnit {
+                    kind: 1005,
+                    title: "Tab: Example".into(),
+                }],
+                role: Some(crate::SubprocessRole::Renderer),
             })),
             cpu: 12.5,
             cpu_time: 9_000,
@@ -827,7 +849,8 @@ mod tests {
             efficiency: true,
             io_priority: Some(IoPriority::Low),
             memory_priority: Some(MemoryPriority::BelowNormal),
-            cpu_sets: vec![256, 258],
+            cpu_sets: Some(CpuSets::Performance),
+            cpu_set_ids: vec![256, 258],
             cpu_set_badge: Some(crate::hardware::CpuSetBadge::X3dCcd {
                 index: 0,
                 no_smt: false,
@@ -906,6 +929,10 @@ mod tests {
         assert!(Arc::ptr_eq(
             target.web_view.as_ref().unwrap(),
             source.web_view.as_ref().unwrap()
+        ));
+        assert!(Arc::ptr_eq(
+            target.subprocess.as_ref().unwrap(),
+            source.subprocess.as_ref().unwrap()
         ));
         assert_eq!(target.extra.as_deref().map(std::ptr::from_ref), extra);
         assert_eq!(target.extra.as_ref().unwrap().children, 36);

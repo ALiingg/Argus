@@ -30,11 +30,11 @@ pub use history::{
 pub(crate) use process::set_extra_counters;
 pub use process::{
     app_info, control_process_window, create_dump, debug_process, desktop_shell, disk_details,
-    get_cpu_sets, kill_process, kill_process_tree, manage_task_manager, open_native_task_manager,
+    get_cpu_set_ids, kill_process, kill_process_tree, manage_task_manager, open_native_task_manager,
     open_user_accounts, process_details, registered_debugger, restart_explorer, reveal_in_explorer,
-    run_task, set_cpu_sets, set_efficiency_mode, set_interval, set_io_priority,
+    run_task, set_cpu_set_ids, set_cpu_sets, set_efficiency_mode, set_interval, set_io_priority,
     set_memory_priority, set_paused, set_priority, set_suspended, sign_out_user,
-    task_manager_ready, task_manager_status,
+    task_manager_status,
 };
 pub use services::{
     close_connection, control_service, delete_service, delete_startup_item, find_lockers,
@@ -186,6 +186,15 @@ fn to_service_operation(op: &PrivilegedOperation) -> Operation {
             create_time: *create_time,
             priority: *priority,
         },
+        PrivilegedOperation::CpuSets {
+            pid,
+            create_time,
+            sets,
+        } => Operation::CpuSets {
+            pid: *pid,
+            create_time: *create_time,
+            sets: *sets,
+        },
         PrivilegedOperation::Suspend {
             pid,
             create_time,
@@ -195,11 +204,11 @@ fn to_service_operation(op: &PrivilegedOperation) -> Operation {
             create_time: *create_time,
             suspend: *suspend,
         },
-        PrivilegedOperation::CpuSets {
+        PrivilegedOperation::CpuSetIds {
             pid,
             create_time,
             cpu_set_ids,
-        } => Operation::CpuSets {
+        } => Operation::CpuSetIds {
             pid: *pid,
             create_time: *create_time,
             cpu_set_ids: cpu_set_ids.clone(),
@@ -266,6 +275,7 @@ impl PrivilegeRouter for ServicePrivilegeRouter {
         argus_service::driver::ensure_ready(replace).map_err(|error| {
             argus_app::ports::KernelSensorError {
                 message: crate::errors::format_driver_error(&error),
+                reboot_required: matches!(error, argus_service::driver::DriverError::Reboot { .. }),
                 replaceable: error.replaceable(),
                 help: crate::errors::driver_error_help(&error).map(crate::help::Help::name),
             }
@@ -361,6 +371,7 @@ mod tests {
                 leaks: Vec::new(),
                 windows: Vec::new(),
                 process_network: false,
+                local_network: Default::default(),
             });
         }
         let live = unwrap_series(
@@ -610,7 +621,7 @@ mod tests {
             .into_value()["liveRuns"],
             1
         );
-        assert!(other.join("program-watch.v1.bin").is_file());
+        assert!(other.join("program-watch.v2.bin").is_file());
         assert_eq!(std::fs::read_dir(&default).unwrap().count(), 1);
         let range = ask(AppCommand::HistoryRange).into_value();
         let frame = ask(AppCommand::HistoryFrame {
@@ -760,11 +771,22 @@ mod tests {
             page(Locale::ZhCn, "download").as_deref(),
             Some("https://argustask.com/download/")
         );
-        // The guide has one language: every interface opens the same page.
-        assert_eq!(page(Locale::JaJp, "guide"), page(Locale::ZhCn, "guide"));
+        // The guide is offered in Chinese and English, as `help` routes it.
         assert_eq!(
             page(Locale::ZhCn, "guide").as_deref(),
             Some("https://argustask.com/docs/guide/")
+        );
+        assert_eq!(
+            page(Locale::ZhTw, "guide").as_deref(),
+            Some("https://argustask.com/docs/guide/")
+        );
+        assert_eq!(
+            page(Locale::JaJp, "guide").as_deref(),
+            Some("https://argustask.com/en/docs/guide/")
+        );
+        assert_eq!(
+            page(Locale::EnUs, "aiAccess").as_deref(),
+            Some("https://argustask.com/en/docs/guide/settings/ai-access/")
         );
         for name in ["issues", "discussions", "releases"] {
             let address = page(Locale::DeDe, name).expect("repository page");

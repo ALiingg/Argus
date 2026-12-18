@@ -1,12 +1,11 @@
 use argus_app::commands as app_commands;
-use argus_core::actions::{IoPriority, MemoryPriority, Priority, TreeKillReport};
+use argus_core::actions::{CpuSets, IoPriority, MemoryPriority, Priority, TreeKillReport};
 use argus_core::app_windows::WindowAction;
 use argus_core::details::ProcessDetails;
 
 use super::{HostShellPort, ServicePrivilegeRouter};
 use crate::AppState;
 use crate::native_runtime::Host;
-use crate::shell;
 use crate::updater;
 
 pub fn desktop_shell() -> Option<crate::explorer::Identity> {
@@ -74,16 +73,6 @@ pub fn manage_task_manager(
         );
         crate::errors::taskmgr_failure(&failure.error)
     })
-}
-
-pub fn task_manager_ready(app: &Host) {
-    for completion in argus_service::taskmgr::ready::complete() {
-        if completion.should_show() {
-            shell::show_main(app);
-            crate::TASKMGR_COMPLETED.store(true, std::sync::atomic::Ordering::Release);
-        }
-        completion.acknowledge();
-    }
 }
 
 pub fn set_interval(state: &AppState, ms: u64) {
@@ -184,13 +173,13 @@ pub fn set_efficiency_mode(
     .map_err(Into::into)
 }
 
-pub fn set_cpu_sets(
+pub fn set_cpu_set_ids(
     state: &AppState,
     pid: u32,
     create_time: i64,
     cpu_set_ids: Vec<u32>,
 ) -> Result<(), crate::app_command::HostActionError> {
-    app_commands::set_cpu_sets(
+    app_commands::set_cpu_set_ids(
         state.elevated,
         &state.sampler,
         &ServicePrivilegeRouter,
@@ -201,8 +190,8 @@ pub fn set_cpu_sets(
     .map_err(Into::into)
 }
 
-pub fn get_cpu_sets(pid: u32, create_time: i64) -> Vec<u32> {
-    app_commands::get_cpu_sets(pid, create_time)
+pub fn get_cpu_set_ids(pid: u32, create_time: i64) -> Vec<u32> {
+    app_commands::get_cpu_set_ids(pid, create_time)
 }
 
 pub fn set_io_priority(
@@ -235,6 +224,23 @@ pub fn set_memory_priority(
         pid,
         create_time,
         priority,
+    )
+    .map_err(Into::into)
+}
+
+pub fn set_cpu_sets(
+    state: &AppState,
+    pid: u32,
+    create_time: i64,
+    sets: CpuSets,
+) -> Result<(), crate::app_command::HostActionError> {
+    app_commands::set_cpu_sets(
+        state.elevated,
+        &state.sampler,
+        &ServicePrivilegeRouter,
+        pid,
+        create_time,
+        sets,
     )
     .map_err(Into::into)
 }

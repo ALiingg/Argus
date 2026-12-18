@@ -8,7 +8,7 @@ use argus_core::rules::{CpuSchedulingPolicy, ProcessRule, RuleStats};
 use super::super::section_rail::SectionCard;
 use super::*;
 use crate::frontend::backend::settings_edit;
-use crate::frontend::widgets::{ButtonExt, Field, ToastKind, Tone};
+use crate::frontend::widgets::{ButtonExt, ToastKind, Tone};
 
 /// The priorities a rule can give, highest first, each with the text that
 /// names it.
@@ -614,7 +614,6 @@ impl Desktop {
             .child(div().w(px(220.)).child(self.text_field(
                 &input,
                 widgets::input(&input),
-                Field::Boxed,
                 label("settings.rules.placeholder").into(),
                 true,
                 window,
