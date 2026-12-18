@@ -20,10 +20,10 @@
 //! of that room, centred in the column: changing values seldom move it. A
 //! taskbar narrower than 32 px (at 100 %) shows nothing.
 use super::{
-    CellIcon,
-    Cell, Fonts, Group, Layout, Lit, Look, Mark, Paint, Pill, Reserve, Run, Shade, Shape, Spot,
-    Style, Target, Tile, curve_paint, figure, figure_width, font_size, held, keys, label_paint,
-    size_scale, split, value_paint,
+    Cell, CellIcon, Fonts, Group, Layout, Lit, Look, Mark, Paint, Pill, Reserve, Run, Shade,
+    Shape, Spot, Style, Target, Tile, bolt_advance, cell_figure_width, cell_label_paint,
+    curve_paint, figure, font_size, held, keys, label_paint, push_bolt, size_scale, split,
+    value_paint,
 };
 use std::time::Instant;
 
@@ -302,8 +302,9 @@ impl<F: Fonts> Column<'_, F> {
         let fonts = self.fonts;
         let room = self.right - self.left;
         let whole = |size: i32| {
-            figure_width(fonts, &cell.widest, size, sizes.unit).max(figure_width(
+            cell_figure_width(fonts, cell, &cell.widest, size, sizes.unit).max(cell_figure_width(
                 fonts,
+                cell,
                 &cell.value,
                 size,
                 sizes.unit,
@@ -321,7 +322,8 @@ impl<F: Fonts> Column<'_, F> {
             };
         }
         let size = self.shrink(sizes.value, room, |size| {
-            fonts
+            let bolt = bolt_advance(cell, size);
+            bolt + fonts
                 .width(split(&cell.widest).0, size, true)
                 .max(fonts.width(split(&cell.value).0, size, true))
         });
@@ -465,9 +467,9 @@ impl<F: Fonts> Column<'_, F> {
         let alone = fit.unit != Unit::Beside;
         let shown = |value: &str| {
             if alone {
-                fonts.width(split(value).0, fit.size, true)
+                bolt_advance(cell, fit.size) + fonts.width(split(value).0, fit.size, true)
             } else {
-                figure_width(fonts, value, fit.size, sizes.unit)
+                cell_figure_width(fonts, cell, value, fit.size, sizes.unit)
             }
         };
         let (now, widest) = (shown(&cell.value), shown(&cell.widest));
@@ -476,9 +478,11 @@ impl<F: Fonts> Column<'_, F> {
         let right = (self.left + self.right + room) / 2;
         let baseline = self.baseline(height, fit.size);
         if alone {
+            let bolt = bolt_advance(cell, fit.size);
+            push_bolt(&mut self.runs, cell, right - now, baseline, fit.size, paint);
             self.runs.push(Run {
                 text: split(&cell.value).0.to_owned(),
-                x: right - now,
+                x: right - now + bolt,
                 baseline,
                 size: fit.size,
                 value: true,
@@ -590,7 +594,7 @@ impl<F: Fonts> Column<'_, F> {
             let top = self.y;
             match group.cells.as_slice() {
                 [cell] => {
-                    let (paint, shade) = label_paint(self.look, group.tone);
+                    let (paint, shade) = cell_label_paint(cell, self.look, group.tone);
                     let name = Name {
                         text: cell.tag_after(before),
                         value: false,
@@ -633,7 +637,7 @@ impl<F: Fonts> Column<'_, F> {
             let top = self.y;
             match group.cells.as_slice() {
                 [cell] => {
-                    let (lbl_paint, lbl_shade) = label_paint(self.look, group.tone);
+                    let (lbl_paint, lbl_shade) = cell_label_paint(cell, self.look, group.tone);
                     let name = Name {
                         text: cell.tag(),
                         value: false,
@@ -680,7 +684,7 @@ impl<F: Fonts> Column<'_, F> {
             self.y += self.px(4.);
             match group.cells.as_slice() {
                 [cell] => {
-                    let (lbl_paint, lbl_shade) = label_paint(self.look, group.tone);
+                    let (lbl_paint, lbl_shade) = cell_label_paint(cell, self.look, group.tone);
                     let name = Name {
                         text: cell.tag(),
                         value: false,
@@ -737,7 +741,7 @@ impl<F: Fonts> Column<'_, F> {
             let paint = Paint::Tone(group.tone);
             let dot = match group.cells.as_slice() {
                 [cell] => {
-                    let (lbl_paint, lbl_shade) = label_paint(self.look, group.tone);
+                    let (lbl_paint, lbl_shade) = cell_label_paint(cell, self.look, group.tone);
                     let name = Name {
                         text: cell.tag(),
                         value: false,

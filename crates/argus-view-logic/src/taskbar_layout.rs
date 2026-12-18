@@ -55,12 +55,16 @@ pub enum CellIcon {
     Microphone,
     Speaker,
     Peripheral,
+    ChargingBolt,
 }
 
 impl CellIcon {
-    /// Horizontal advance of the icon at label font size `size` (pixels).
+    /// Horizontal advance of the icon at font size `size` (pixels).
     pub fn width(self, size: i32) -> i32 {
-        size.max(1)
+        match self {
+            Self::ChargingBolt => ((size as f32) * 0.58).round().max(6.) as i32,
+            _ => size.max(1),
+        }
     }
 }
 
@@ -89,6 +93,9 @@ pub struct Cell {
     pub quiet: bool,
     /// When set, the taskbar draws this vector icon instead of the text label.
     pub icon: Option<CellIcon>,
+    /// Actively charging (wireless peripheral plugged in / docked): paints in
+    /// charging green with a crisp vector lightning bolt before the value.
+    pub charging: bool,
 }
 
 impl Cell {
@@ -260,6 +267,7 @@ pub enum Paint {
     Custom([u8; 3]),
     High,
     Critical,
+    Charging,
     Tone(Tone),
 }
 
@@ -755,10 +763,50 @@ fn split(value: &str) -> (&str, &str) {
     }
 }
 
+pub(super) fn bolt_advance(cell: &Cell, size: i32) -> i32 {
+    if cell.charging && !cell.quiet {
+        CellIcon::ChargingBolt.width(size) + (size / 14).max(1)
+    } else {
+        0
+    }
+}
+
+pub(super) fn push_bolt(
+    runs: &mut Vec<Run>,
+    cell: &Cell,
+    x: i32,
+    baseline: i32,
+    size: i32,
+    paint: Paint,
+) {
+    if cell.charging && !cell.quiet {
+        runs.push(Run {
+            text: "⚡".to_owned(),
+            x,
+            baseline,
+            size,
+            value: true,
+            paint,
+            shade: Shade::Full,
+            icon: Some(CellIcon::ChargingBolt),
+        });
+    }
+}
+
 /// The room a value takes as `figure` lays it out.
 fn figure_width(fonts: &impl Fonts, value: &str, size: i32, unit: i32) -> i32 {
     let (figure, rest) = split(value);
     fonts.width(figure, size, true) + fonts.width(rest, unit, true)
+}
+
+pub(super) fn cell_figure_width(
+    fonts: &impl Fonts,
+    cell: &Cell,
+    value: &str,
+    size: i32,
+    unit: i32,
+) -> i32 {
+    bolt_advance(cell, size) + figure_width(fonts, value, size, unit)
 }
 
 /// Lays out a value ending at `right`: its figure `size` pixels high, its
@@ -776,6 +824,16 @@ fn figure(
 ) {
     let (figure, rest) = split(&cell.value);
     let rest_width = fonts.width(rest, unit, true);
+    let figure_width = fonts.width(figure, size, true);
+    let bolt = bolt_advance(cell, size);
+    push_bolt(
+        runs,
+        cell,
+        right - rest_width - figure_width - bolt,
+        baseline,
+        size,
+        paint,
+    );
     if !rest.is_empty() {
         runs.push(Run {
             text: rest.into(),
@@ -790,7 +848,7 @@ fn figure(
     }
     runs.push(Run {
         text: figure.into(),
-        x: right - rest_width - fonts.width(figure, size, true),
+        x: right - rest_width - figure_width,
         baseline,
         size,
         value: true,
@@ -814,9 +872,11 @@ fn figure_from(
     paint: Paint,
 ) {
     let (figure, rest) = split(&cell.value);
+    let bolt = bolt_advance(cell, size);
+    push_bolt(runs, cell, left, baseline, size, paint);
     runs.push(Run {
         text: figure.into(),
-        x: left,
+        x: left + bolt,
         baseline,
         size,
         value: true,
@@ -827,7 +887,7 @@ fn figure_from(
     if !rest.is_empty() {
         runs.push(Run {
             text: rest.into(),
-            x: left + fonts.width(figure, size, true),
+            x: left + bolt + fonts.width(figure, size, true),
             baseline,
             size: unit,
             value: true,
@@ -847,12 +907,22 @@ pub(super) fn label_paint(look: Look, tone: Tone) -> (Paint, Shade) {
     }
 }
 
+pub(super) fn cell_label_paint(cell: &Cell, look: Look, tone: Tone) -> (Paint, Shade) {
+    if cell.charging && !cell.quiet && look.label_color_mode == ColorMode::Colored {
+        return (Paint::Charging, Shade::Full);
+    }
+    label_paint(look, tone)
+}
+
 pub(super) fn value_paint(cell: &Cell, tone: Tone, look: Look) -> Paint {
     if cell.quiet {
         return Paint::Ink;
     }
     if let Some(paint) = Paint::of(cell.level) {
         return paint;
+    }
+    if cell.charging {
+        return Paint::Charging;
     }
     match look.value_color_mode {
         ColorMode::Monochrome => Paint::Monochrome,
@@ -864,13 +934,19 @@ pub(super) fn value_paint(cell: &Cell, tone: Tone, look: Look) -> Paint {
 
 /// The colour of a tile's curve: its device's, or its most pressing value's.
 pub(super) fn curve_paint(group: &Group) -> Paint {
-    group
+    if let Some(paint) = group
         .cells
         .iter()
         .map(|cell| cell.level)
         .max()
         .and_then(Paint::of)
-        .unwrap_or(Paint::Tone(group.tone))
+    {
+        return paint;
+    }
+    if group.cells.iter().any(|cell| cell.charging && !cell.quiet) {
+        return Paint::Charging;
+    }
+    Paint::Tone(group.tone)
 }
 
 /// How wide each capsule's values have been lately: a capsule keeps the
@@ -1306,7 +1382,7 @@ fn labels(
             .collect::<Vec<_>>();
         let values = column
             .iter()
-            .map(|(cell, _)| fonts.width(&cell.value, font, true))
+            .map(|(cell, _)| bolt_advance(cell, font) + fonts.width(&cell.value, font, true))
             .collect::<Vec<_>>();
         let mut width = 0;
         for (row, (((cell, place), name), value)) in
@@ -1316,7 +1392,7 @@ fn labels(
                 &mut reserve,
                 cell.kept("labels"),
                 *value,
-                fonts.width(&cell.widest, font, true),
+                bolt_advance(cell, font) + fonts.width(&cell.widest, font, true),
             );
             let row_width = if cell.icon.is_none() && tags[row].is_empty() {
                 room
@@ -1347,7 +1423,7 @@ fn labels(
             }
             let y = top + row as i32 * line + baseline;
             if cell.icon.is_some() || !tag.is_empty() {
-                let (paint, shade) = label_paint(look, group.tone);
+                let (paint, shade) = cell_label_paint(cell, look, group.tone);
                 layout.runs.push(Run {
                     text: tag.clone(),
                     x,
@@ -1359,13 +1435,17 @@ fn labels(
                     icon: cell.icon,
                 });
             }
+            let val_paint = value_paint(cell, group.tone, look);
+            let value_x = x + width - value;
+            let bolt = bolt_advance(cell, font);
+            push_bolt(&mut layout.runs, cell, value_x, y, font, val_paint);
             layout.runs.push(Run {
                 text: cell.value.clone(),
-                x: x + width - value,
+                x: value_x + bolt,
                 baseline: y,
                 size: font,
                 value: true,
-                paint: value_paint(cell, group.tone, look),
+                paint: val_paint,
                 shade: cell.value_shade(),
                 icon: None,
             });
@@ -1410,15 +1490,12 @@ fn curves(
                     Some(icon) => icon.width(small),
                     None => fonts.width(cell.tag(), small, false),
                 };
-                let room = figure_width(fonts, &cell.widest, body, small).max(figure_width(
-                    fonts,
-                    &cell.value,
-                    body,
-                    small,
-                ));
+                let room = cell_figure_width(fonts, cell, &cell.widest, body, small).max(
+                    cell_figure_width(fonts, cell, &cell.value, body, small),
+                );
                 let width = inside + name + px(9.) + room + inside;
                 let baseline = top + px(15.);
-                let (tag_paint, tag_shade) = label_paint(look, group.tone);
+                let (tag_paint, tag_shade) = cell_label_paint(cell, look, group.tone);
                 layout.runs.push(Run {
                     text: cell.tag().to_owned(),
                     x: x + inside,
@@ -1528,8 +1605,8 @@ fn capsules(
         held(
             &mut reserve,
             key,
-            figure_width(fonts, &cell.value, value_size, unit),
-            figure_width(fonts, &cell.widest, value_size, unit),
+            cell_figure_width(fonts, cell, &cell.value, value_size, unit),
+            cell_figure_width(fonts, cell, &cell.widest, value_size, unit),
         )
     };
     let mut x = pad;
@@ -1546,7 +1623,7 @@ fn capsules(
             [cell] => {
                 let centre = [x as f32 + dot as f32 / 2., y as f32 + tall as f32 / 2.];
                 x += dot + px(5.);
-                let (tag_paint, tag_shade) = label_paint(look, group.tone);
+                let (tag_paint, tag_shade) = cell_label_paint(cell, look, group.tone);
                 layout.runs.push(Run {
                     text: cell.tag().to_owned(),
                     x,
@@ -1659,15 +1736,15 @@ fn figures(
                 let room = held(
                     &mut reserve,
                     cell.kept("figures"),
-                    figure_width(fonts, &cell.value, large, unit),
-                    figure_width(fonts, &cell.widest, large, unit),
+                    cell_figure_width(fonts, cell, &cell.value, large, unit),
+                    cell_figure_width(fonts, cell, &cell.widest, large, unit),
                 );
                 let label_w = match cell.icon {
                     Some(icon) => icon.width(name_size),
                     None => fonts.width(cell.tag(), name_size, false),
                 };
                 let width = label_w.max(room);
-                let (tag_paint, tag_shade) = label_paint(look, group.tone);
+                let (tag_paint, tag_shade) = cell_label_paint(cell, look, group.tone);
                 layout.runs.push(Run {
                     text: cell.tag().to_owned(),
                     x,

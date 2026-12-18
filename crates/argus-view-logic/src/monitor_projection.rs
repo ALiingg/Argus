@@ -792,6 +792,8 @@ pub struct Gauge {
     /// device's rates there.
     pub short: String,
     pub icon: Option<TaskbarIcon>,
+    /// Actively charging (wireless peripheral plugged in / docked).
+    pub charging: bool,
     /// One value, or the two rates of a pair (received and sent; read and
     /// written).
     pub parts: Vec<Part>,
@@ -1491,11 +1493,14 @@ pub fn gauges(
                     .map(|dev| peripheral_icon(&dev.kind))
                     .unwrap_or(TaskbarIcon::Peripheral)
             });
+            let charging = metric == Metric::PeripheralBattery
+                && peripheral.is_some_and(|dev| dev.charging && !dev.asleep);
             Gauge {
                 reading: reading.clone(),
                 name,
                 short,
                 icon,
+                charging,
                 parts: shown.parts,
                 fraction: shown.fraction,
                 bar: shown.bar,
@@ -1853,6 +1858,7 @@ pub fn taskbar_groups(gauges: &[Gauge], timeline: Option<&model::Timeline>) -> V
                         level: gauge.level,
                         quiet: part.quiet,
                         icon: gauge.icon,
+                        charging: gauge.charging,
                     }],
                     parts => parts
                         .iter()
@@ -1867,6 +1873,7 @@ pub fn taskbar_groups(gauges: &[Gauge], timeline: Option<&model::Timeline>) -> V
                             level: pair_level(gauge, index),
                             quiet: part.quiet,
                             icon: None,
+                            charging: false,
                         })
                         .collect(),
                 },
@@ -3420,6 +3427,7 @@ mod tests {
         let agg = gauges(Some(&snap), &plain(&[Metric::PeripheralBattery]), false);
         assert_eq!(texts(&agg[0]), ["15%"]);
         assert!(high(&agg[0]));
+        assert!(!agg[0].charging);
 
         let chosen = vec![Reading {
             metric: Metric::PeripheralBattery,
@@ -3428,5 +3436,7 @@ mod tests {
         let single = gauges(Some(&snap), &chosen, false);
         assert_eq!(texts(&single[0]), ["80%"]);
         assert!(!high(&single[0]));
+        assert!(single[0].charging);
+        assert!(taskbar_groups(&single, None)[0].cells[0].charging);
     }
 }

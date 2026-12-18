@@ -67,6 +67,7 @@ struct Colors {
     ink: Rgb,
     high: Rgb,
     critical: Rgb,
+    charging: Rgb,
     name: f32,
     unit: f32,
     hover: (Rgb, f32),
@@ -84,6 +85,7 @@ fn colors(light: bool) -> Colors {
             ink: hex(0x1a1a1a),
             high: hex(0xc27a00),
             critical: hex(0xc42b1c),
+            charging: hex(0x158f44),
             name: 0.72,
             unit: 0.6,
             hover: (hex(0x000000), 0.05),
@@ -97,6 +99,7 @@ fn colors(light: bool) -> Colors {
             ink: hex(0xffffff),
             high: hex(0xf4b446),
             critical: hex(0xff6b6b),
+            charging: hex(0x3ddc84),
             name: 0.78,
             unit: 0.6,
             hover: (hex(0xffffff), 0.08),
@@ -133,6 +136,7 @@ impl Colors {
             ],
             Paint::High => self.high,
             Paint::Critical => self.critical,
+            Paint::Charging => self.charging,
             Paint::Tone(tone) => self.tone(tone),
         }
     }
@@ -1474,10 +1478,11 @@ mod tests {
             Group {
                 cells: vec![Cell {
                     label: "Viper V…".into(),
-                    value: "9%".into(),
+                    value: "16%".into(),
                     widest: "100%".into(),
-                    level: Level::High,
+                    level: Level::Normal,
                     icon: Some(super::CellIcon::Mouse),
+                    charging: true,
                     ..Cell::default()
                 }],
                 tone: Tone::Battery,
@@ -1487,6 +1492,13 @@ mod tests {
         let layout = lay_out(&groups, 48, 1.25, look(Style::Labels), &painter, None);
         assert!(layout.runs.iter().any(|r| r.icon == Some(super::CellIcon::Headset)));
         assert!(layout.runs.iter().any(|r| r.icon == Some(super::CellIcon::Mouse)));
+        assert!(layout.runs.iter().any(|r| {
+            r.icon == Some(super::CellIcon::ChargingBolt) && r.paint == super::Paint::Charging
+        }));
+        assert!(layout
+            .runs
+            .iter()
+            .any(|r| r.text == "16%" && r.paint == super::Paint::Charging));
         let pixels = painter.paint(&layout, true, None, 1.25).unwrap();
         let opaque_pixels = pixels
             .chunks_exact(4)

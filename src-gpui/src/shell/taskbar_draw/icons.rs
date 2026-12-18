@@ -66,7 +66,7 @@ fn stroke_path(pixmap: &mut Pixmap, pb: PathBuilder, width: f32, tf: Transform) 
     pixmap.stroke_path(&path, &paint, &stroke, tf, None);
 }
 
-fn draw_icon(pixmap: &mut Pixmap, icon: CellIcon, scale: f32) {
+fn draw_icon(pixmap: &mut Pixmap, icon: CellIcon, scale: f32, width_units: f32) {
     let tf = Transform::from_scale(scale, scale);
     match icon {
         CellIcon::Headset => {
@@ -198,27 +198,43 @@ fn draw_icon(pixmap: &mut Pixmap, icon: CellIcon, scale: f32) {
             add_rounded_rect(&mut detail, 3.3, 6.1, 3.2, 3.8, 0.6);
             fill_path(pixmap, detail, tf);
         }
+        CellIcon::ChargingBolt => {
+            // Sharp filled charging bolt centered horizontally inside the
+            // narrow advance box and optically matched to digit cap height.
+            let cx = width_units * 0.5;
+            let mut bolt = PathBuilder::new();
+            bolt.move_to(cx + 1.15, 1.4);
+            bolt.line_to(cx - 3.65, 8.7);
+            bolt.line_to(cx - 0.15, 8.7);
+            bolt.line_to(cx - 1.15, 14.6);
+            bolt.line_to(cx + 3.65, 7.3);
+            bolt.line_to(cx + 0.15, 7.3);
+            bolt.close();
+            fill_path(pixmap, bolt, tf);
+        }
     }
 }
 
 /// Rasterizes `icon` for `run` into `mask`, vertically centered against the
 /// adjacent text's cap height.
 pub(super) fn rasterize(painter: &Painter, run: &Run, icon: CellIcon, mask: &mut Mask) -> bool {
-    let dim = icon.width(run.size).max(8) as u32;
-    let Some(mut pixmap) = Pixmap::new(dim, dim) else {
+    let height = run.size.max(8) as u32;
+    let width = icon.width(run.size).max(5) as u32;
+    let Some(mut pixmap) = Pixmap::new(width, height) else {
         return false;
     };
-    draw_icon(&mut pixmap, icon, dim as f32 / 16.0);
+    let scale = height as f32 / 16.0;
+    draw_icon(&mut pixmap, icon, scale, width as f32 / scale);
 
     // Center vertically on the text's cap middle so the icon aligns with digits.
     let cap_mid = run.baseline as f32 - painter.cap(run.size) * 0.5;
-    let top = (cap_mid - dim as f32 * 0.5).round() as i32;
+    let top = (cap_mid - height as f32 * 0.5).round() as i32;
     let left = run.x;
     let rect = RECT {
         left,
         top,
-        right: left + dim as i32,
-        bottom: top + dim as i32,
+        right: left + width as i32,
+        bottom: top + height as i32,
     };
     let alpha: Vec<u8> = pixmap.pixels().iter().map(|p| p.alpha()).collect();
     mask.record(rect, &alpha, 1, painter.weights);

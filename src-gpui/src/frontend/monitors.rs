@@ -1846,6 +1846,7 @@ mod tests {
             name: reading.to_uppercase(),
             short: reading.to_uppercase(),
             icon: None,
+            charging: false,
             parts: vec![Part {
                 mark: String::new(),
                 text: text.into(),
