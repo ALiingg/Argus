@@ -43,6 +43,16 @@ fn pq_key() -> Result<Option<SecretKey>> {
     }
 }
 
+fn load_secret_key(text: &str, password: Option<String>) -> Result<minisign::SecretKey> {
+    match password {
+        Some(password) => Ok(minisign::SecretKeyBox::from_string(text)?.into_secret_key(Some(password))?),
+        None => match minisign::SecretKeyBox::from_string(text)?.into_unencrypted_secret_key() {
+            Ok(key) => Ok(key),
+            Err(_) => Ok(minisign::SecretKeyBox::from_string(text)?.into_secret_key(None)?),
+        },
+    }
+}
+
 fn sign_release(version: &str, files: &[String]) -> Result<()> {
     let encoded =
         std::env::var("ARGUS_SIGNING_PRIVATE_KEY").context("release signing key unavailable")?;
@@ -51,7 +61,7 @@ fn sign_release(version: &str, files: &[String]) -> Result<()> {
     let password = std::env::var("ARGUS_SIGNING_PRIVATE_KEY_PASSWORD")
         .ok()
         .filter(|p| !p.is_empty());
-    let key = minisign::SecretKeyBox::from_string(&text)?.into_secret_key(password)?;
+    let key = load_secret_key(&text, password)?;
     let pq_key = pq_key()?;
     for file in files {
         let data = fs::read(file).with_context(|| format!("reading {file}"))?;
@@ -143,6 +153,14 @@ mod tests {
         key.verify(payload, &signature, false).unwrap();
         assert!(signature.trusted_comment().contains("version:1.2.3-beta.1"));
         assert!(key.verify(b"changed", &signature, false).is_err());
+        let boxed = keys.sk.to_box(None).unwrap().to_string();
+        let reloaded = load_secret_key(&boxed, None).unwrap();
+        let encoded2 = signed(payload, &reloaded, "1.2.3-beta.1").unwrap();
+        let sig2 = minisign_verify::Signature::decode(
+            &String::from_utf8(STANDARD.decode(encoded2).unwrap()).unwrap(),
+        )
+        .unwrap();
+        key.verify(payload, &sig2, false).unwrap();
     }
 
     #[test]
